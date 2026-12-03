@@ -1,0 +1,12 @@
+{
+  "name": "keiei-kenzendo-shindan-v2",
+  "version": "2.0.1",
+  "private": true,
+  "description": "TAO 経営健全度診断 Ver.2.0（企業DNA経営システム 無料初診）",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/build-data.js",
+    "check": "node scripts/build-data.js --check",
+    "test": "node scripts/build-data.js --check && node --test test/*.test.js"
+  }
+}

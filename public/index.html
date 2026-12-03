@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>経営健全度診断 Ver.2.0｜TAO 企業DNA経営システム 無料初診</title>
+<meta name="description" content="経営基盤の整備状況と未来への適応準備を、自己申告から可視化する無料初診です。">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --navy:#19394D; --teal:#347D86; --gold:#B68A3C;
+  --ink:#19394D; --sub:#56697A; --line:#D6DEE3; --paper:#F6F8F8; --surface:#FFFFFF;
+  --teal-soft:#E4F0F1; --gold-soft:#F7EEDD; --low:#9A3B2E; --low-soft:#F6E3DF; --gray:#8A97A3; --gray-soft:#ECEFF1;
+  --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",system-ui,sans-serif;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:var(--serif);line-height:1.45;margin:0}
+h1{font-size:clamp(26px,6vw,38px)}
+h2{font-size:clamp(20px,4.6vw,24px);margin-bottom:6px}
+h2:focus{outline:none}
+h3{font-size:18px;margin-bottom:10px}
+h4{font-size:16px;margin:0 0 4px}
+p{margin:0 0 10px}
+.muted{color:var(--sub)} .small{font-size:14px} .note{font-size:13px;color:var(--sub);margin-top:8px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:6px;padding:12px 22px;background:var(--teal);color:#fff;font-weight:700;min-height:44px}
+.btn.navy{background:var(--navy)}
+.btn.ghost{background:transparent;color:var(--navy);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.linkbtn{background:none;border:0;color:var(--teal);text-decoration:underline;padding:4px 0;font-size:14px}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:28px}
+.brand{font-size:13px;letter-spacing:.08em;color:var(--teal);font-weight:700}
+.pre{font-family:var(--serif);color:var(--sub);font-size:15px}
+.lead{font-family:var(--serif);font-size:clamp(16px,3.6vw,19px);margin:14px 0 18px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 20px}
+.facts div{padding:12px 8px;font-size:13px;color:var(--sub)}
+.facts div+div{border-left:1px solid var(--line)}
+.facts b{display:block;color:var(--ink);font-size:16px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.box ul{margin:6px 0 0;padding-left:1.2em}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px}
+.check input{width:20px;height:20px;margin-top:4px;flex:none;accent-color:var(--teal)}
+.progress{height:6px;background:var(--gray-soft);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.progress i{display:block;height:100%;background:var(--teal)}
+.stepname{font-size:13px;color:var(--sub);margin-bottom:12px}
+.domsub{font-family:var(--serif);color:var(--sub);margin-bottom:14px}
+.hint{background:var(--teal-soft);border-radius:6px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+fieldset.q{border:0;border-top:1px solid var(--line);margin:0;padding:18px 0;min-width:0}
+fieldset.q legend{font-weight:700;padding:0;margin-bottom:8px;float:left;width:100%}
+fieldset.q legend + *{clear:both}
+.qn{color:var(--sub);font-weight:500;margin-right:6px}
+.qnote{font-size:13px;color:var(--sub);margin:-2px 0 10px;clear:both}
+.opts{display:grid;gap:8px;clear:both}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer;line-height:1.5}
+.opt input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--teal)}
+.opt:has(input:checked){border-color:var(--teal);background:var(--teal-soft)}
+.opt.sub{background:var(--paper);font-size:15px}
+.opt .pts{margin-left:auto;font-size:12px;color:var(--sub);white-space:nowrap}
+.autoans{clear:both;font-size:14px;color:var(--sub);background:var(--gray-soft);border-radius:6px;padding:8px 12px}
+select,input[type=text],input[type=email],input[type=tel],input[type=number],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.errbox{border:2px solid var(--low);background:var(--low-soft);border-radius:6px;padding:10px 14px;margin:16px 0;font-size:14px}
+.errbox a{color:var(--low)}
+.alloc{display:grid;gap:8px;clear:both}
+.arow{display:grid;grid-template-columns:4.5em 1fr 6.5em;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+.arow .desc{font-size:12px;color:var(--sub);line-height:1.4}
+.arow label{font-weight:700}
+.pct{display:flex;align-items:center;gap:4px}
+.pct input{text-align:right;padding:8px}
+.sum{margin-top:8px;font-weight:700}
+.weekbar{display:flex;height:30px;border-radius:6px;overflow:hidden;margin:12px 0 4px;background:var(--gray-soft)}
+.weekbar div{display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;white-space:nowrap;overflow:hidden}
+.c-genba{background:#6B7F8E}.c-eigyo{background:#8FA1AE}.c-kanri{background:#B7C3CC;color:var(--ink)!important}.c-keiei{background:var(--teal)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--sub)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+/* 結果 */
+.rhead{border-bottom:2px solid var(--navy);padding-bottom:14px;margin-bottom:6px}
+.sec{padding:20px 0 6px;border-top:1px solid var(--line)}
+.pdfblock{padding-bottom:10px}
+.pdfblock > .dom{padding-bottom:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 10px}
+.card.gold{border-left:4px solid var(--gold)} .card.teal{border-left:4px solid var(--teal)} .card.low{border-left:4px solid var(--low)}
+.card ul{margin:4px 0 6px;padding-left:1.2em} .card li{margin:2px 0}
+.lbl{display:inline-block;font-size:12px;font-weight:700;color:var(--sub);margin:6px 0 2px}
+.grade{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:16px;border:2px solid var(--navy);border-radius:8px;background:var(--surface)}
+.grade .letter{min-width:72px;height:72px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--navy);color:#fff;font-family:var(--serif);font-size:40px;font-weight:700}
+.grade .letter.hold{font-size:22px;background:var(--gray)}
+.grade .gl{font-family:var(--serif);font-size:19px;font-weight:700}
+.dom{display:grid;grid-template-columns:minmax(7.5em,11em) 1fr 7.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.dom .nm{font-weight:700;font-size:14px;line-height:1.4}
+.dom .nm small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.dom .nm .mark{display:inline-block;font-size:11px;color:var(--gold);border:1px solid var(--gold);border-radius:3px;padding:0 4px;margin-left:4px;font-weight:700}
+.bar{height:14px;background:var(--gray-soft);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar.hatch{background:repeating-linear-gradient(45deg,var(--gray-soft),var(--gray-soft) 6px,#DDE2E6 6px,#DDE2E6 12px)}
+.b-high{background:var(--teal)} .b-mid{background:var(--gold)} .b-low{background:var(--low)}
+.tag{font-size:12px;font-weight:700;text-align:center;border-radius:4px;padding:3px 4px;line-height:1.35}
+.t-high{color:#fff;background:var(--teal)} .t-mid{color:#fff;background:var(--gold)} .t-low{color:#fff;background:var(--low)} .t-gray{color:var(--ink);background:var(--gray-soft)}
+.dom .meta{grid-column:2 / 4;font-size:12px;color:var(--sub);margin-top:-4px}
+.flags{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.flags li{display:grid;grid-template-columns:5.5em 1fr;gap:10px;font-size:14px;align-items:start}
+.st{font-size:12px;font-weight:700;border-radius:4px;text-align:center;padding:1px 4px}
+.st-hit{background:var(--low-soft);color:var(--low)} .st-no{background:var(--teal-soft);color:var(--teal)} .st-unknown{background:var(--gold-soft);color:#7A5A20} .st-na{background:var(--gray-soft);color:var(--sub)}
+.big{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.2}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.kv dt{color:var(--sub)} .kv dd{margin:0;font-weight:700}
+.ai p{font-size:15px}
+.next{background:var(--navy);color:#fff;border-radius:8px;padding:20px}
+.next h3{color:#fff}
+.next .card{color:var(--ink)}
+.price{font-family:var(--serif);font-size:26px;font-weight:700}
+.next input,.next textarea{background:#fff}
+.next .note{color:#D9E3E8}
+.next label{display:grid;gap:4px;font-size:14px;margin-bottom:10px}
+.req{color:#F2C98A;font-size:12px;margin-left:4px}
+.ts{margin:10px 0}
+body.pdfmode .wrap{width:760px;max-width:760px}
+body.pdfmode .noprint{display:none!important}
+@media (max-width:560px){
+  .facts{grid-template-columns:1fr}
+  .facts div+div{border-left:0;border-top:1px solid var(--line)}
+  .dom{grid-template-columns:1fr 6.8em}
+  .dom .bar{grid-column:1 / 3;grid-row:2}
+  .dom .meta{grid-column:1 / 3}
+  .arow{grid-template-columns:1fr 6.5em}
+  .arow .desc{grid-column:1 / 3;grid-row:2}
+  .grade{grid-template-columns:1fr}
+  .flags li{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+<div id="live" class="noprint" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"></div>
+<script src="assessment-data.js"></script>
+<script src="assessment-core.js"></script>
+<script src="vendor/html2canvas.min.js" defer></script>
+<script src="vendor/jspdf.umd.min.js" defer></script>
+<script>
+'use strict';
+const C = window.TAOCore;
+const STORE = 'keiei-health-v2';           // 旧版のキー keiei-saigensei-v1 は読み込まない
+const SAVE_DAYS = 7;
+
+/* ---------------- 状態（標準はメモリのみ） ---------------- */
+let A = {}, AUTO = [], company = '', step = 0, saveOn = false, ack = false;
+let CONFIG = { aiEnabled: false, applyEnabled: false };
+let AI = { key: null, text: '', status: 'none', reqKey: null, ctl: null };
+let APPLY = { id: null, key: null, state: 'idle' };
+let showErrors = false;
+
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const $ = s => document.querySelector(s);
+function announce(t){ const l = $('#live'); l.textContent = ''; setTimeout(() => l.textContent = t, 30); }
+
+/* ---------------- 端末内保存（明示オプトイン・7日で失効・会社名は保存しない） ---------------- */
+function readSaved(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if(!s || s.v !== STORE) return null;
+    if(!s.expiresAt || Date.now() > s.expiresAt){ localStorage.removeItem(STORE); return null; }
+    return s;
+  }catch(e){ return null; }
+}
+function persist(){
+  if(!saveOn) return;
+  try{
+    const now = Date.now();
+    localStorage.setItem(STORE, JSON.stringify({ v: STORE, spec: C.SPEC_VERSION, savedAt: now, expiresAt: now + SAVE_DAYS*864e5, step, A, auto: AUTO }));
+  }catch(e){}
+}
+function deleteSaved(){ try{ localStorage.removeItem(STORE); }catch(e){} }
+
+/* ---------------- 回答の更新（自動分岐を確定） ---------------- */
+function setAnswer(id, v){
+  if(v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) delete A[id]; else A[id] = v;
+  const r = C.applyAuto(A, AUTO); A = r.answers; AUTO = r.auto;
+  persist();
+}
+function sync(){ const r = C.applyAuto(A, AUTO); A = r.answers; AUTO = r.auto; }
+
+/* ---------------- ステップ ---------------- */
+const BASIC_IDS = ['B1','B2','B3','B4','B8','B9','B10','B11','B12','B13','B14'];
+function domainVisibleQs(d){ return C.DMAP[d].qs.filter(id => C.isVisible(A, id)); }
+function steps(){
+  const s = [{ k:'intro' }, { k:'basic', name:'基本情報', ids: BASIC_IDS }];
+  C.BASE_DOMAINS.forEach(d => {
+    const D = C.DMAP[d];
+    s.push({ k:'dom', d, name: D.no + ' ' + D.name, ids: D.qs, hidden: domainVisibleQs(d).length === 0 });
+  });
+  s.push({ k:'time', name:'社長の時間', ids:['T1','T2','T3'] });
+  s.push({ k:'future', name:'⑦ 未来適応力（参考・任意）', ids:['FUT','Q27','Q28','Q29','Q30'] });
+  s.push({ k:'result' });
+  return s.filter(x => !x.hidden);
+}
+function stepErrors(cur){
+  if(!cur.ids) return [];
+  return C.validate(A).filter(e => cur.ids.indexOf(e.id) >= 0);
+}
+function go(n){ step = n; showErrors = false; persist(); render(); window.scrollTo({ top: 0 }); const h = $('#app h2, #app h1'); if(h){ h.setAttribute('tabindex','-1'); h.focus({ preventScroll: true }); } }
+
+/* ---------------- 描画 ---------------- */
+function render(){
+  sync();
+  const S = steps();
+  if(step >= S.length) step = S.length - 1;
+  const cur = S[step];
+  const app = $('#app');
+  if(cur.k === 'intro') return renderIntro(app);
+  if(cur.k === 'result') return renderResult(app);
+  const total = S.length - 2, idx = step - 1;
+  let h = `<div class="progress" role="progressbar" aria-label="進み具合" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${idx+1}"><i style="width:${Math.round((idx+1)/total*100)}%"></i></div>`;
+  h += `<div class="stepname">${idx+1} / ${total}　${esc(cur.name)}</div>`;
+  if(cur.k === 'basic') h += renderBasic();
+  if(cur.k === 'dom') h += renderDomain(cur.d);
+  if(cur.k === 'time') h += renderTime();
+  if(cur.k === 'future') h += renderFuture();
+  const errs = stepErrors(cur);
+  if(showErrors && errs.length) h += errorBox(errs);
+  h += `<div class="nav"><button type="button" class="btn ghost" id="back">戻る</button><button type="button" class="btn" id="next">${step === S.length - 2 ? '診断結果を見る' : '次へ'}</button></div>`;
+  app.innerHTML = h;
+  bindStep(cur);
+}
+
+function errorBox(errs){
+  const msg = { required:'回答してください', invalid:'選択内容を確認してください', exclusive:'「いずれもない」「分からない」「なし」は他の選択肢と同時に選べません', sum:'合計が100%になるように入力してください' };
+  return `<div class="errbox" role="alert" id="errbox"><b>未回答または確認が必要な項目があります。</b><ul>${errs.map(e => `<li><a href="#f-${e.id}">${esc(labelOf(e.id))}：${msg[e.error] || '確認してください'}</a></li>`).join('')}</ul></div>`;
+}
+function labelOf(id){
+  if(C.QMAP[id]) return '問' + id.slice(1);
+  if(C.BMAP[id]) return C.BMAP[id].t;
+  return { T1:'週の労働時間', T2:'時間の内訳', T3:'希望する経営の割合', FUT:'未来適応力の4問に答えるか' }[id] || id;
+}
+
+/* イントロ（導入・同意説明） */
+function renderIntro(app){
+  const saved = readSaved();
+  app.innerHTML = `<section>
+    <div class="brand">TAO 企業DNA経営システム　無料初診</div>
+    <div class="pre" style="margin-top:14px">経営の再現性と、未来への適応力を見つめる</div>
+    <h1>経営健全度診断</h1>
+    <p class="lead">選択式の質問に答えるだけで、経営基盤の整備状況と未来への適応準備を可視化し、強みの可能性・確認したいこと・次の行動をお示しします。</p>
+    <div class="facts"><div><b>目安10分</b>（検証中）</div><div><b>選択式</b>記述はありません</div><div><b>6領域＋未来</b>（未来は任意）</div></div>
+    <div class="box"><h3>この診断について</h3><ul>
+      <li>自己申告にもとづく<b>仮の診断</b>です。財務の健全性、企業DNA、将来の業績を確定するものではありません。</li>
+      <li>社長への依存と、独自の顧客価値を生む<b>専門性</b>を区別してみます。専門性の集中そのものを問題とはしません。</li>
+      <li>「<b>分からない・確認できていない</b>」は、「できていない」とは別に扱います。分からない項目は正直に選んでください。</li>
+      <li>採点は決まったルールで行います。AIは採点しません。</li>
+    </ul></div>
+    <div class="box"><h3>回答の取り扱い</h3><ul>
+      <li>会社名・連絡先は不要です。回答は<b>この端末のブラウザ内だけで</b>採点され、外部には送信されません。</li>
+      <li>AIによる所見の作成と、高解像度経営分析の申し込みは任意です。それぞれ内容を説明し、<b>同意いただいた場合だけ</b>送信します。</li>
+      <li>標準では回答を保存しません。画面を閉じると消えます。</li>
+    </ul>${CONFIG.privacyUrl ? `<p class="small"><a href="${esc(CONFIG.privacyUrl)}" target="_blank" rel="noopener">個人情報の取扱いについて</a></p>` : ''}</div>
+    <label class="check"><input type="checkbox" id="ack" ${ack ? 'checked' : ''}><span>上記の説明を確認しました</span></label>
+    <label class="check"><input type="checkbox" id="saveopt" ${saveOn ? 'checked' : ''}><span>途中保存を利用する（この端末に${SAVE_DAYS}日間だけ保存します。会社名は保存しません。いつでも削除できます）</span></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button type="button" class="btn" id="start">${saved ? '保存した続きから回答する' : '診断を始める'}</button>
+      ${saved ? `<button type="button" class="btn ghost" id="fresh">最初から始める</button>` : ''}
+    </div>
+    ${saved ? `<p class="note">保存日時：${new Date(saved.savedAt).toLocaleString('ja-JP')}（${new Date(saved.expiresAt).toLocaleDateString('ja-JP')}まで有効）　<button type="button" class="linkbtn" id="delsaved">保存データを削除する</button></p>` : ''}
+    <p class="note" id="intronote"></p>
+    <p class="note">正しい答えはありません。「こうありたい」ではなく、いまの実態に近いものを選んでください。</p>
+  </section>`;
+  $('#ack').onchange = e => { ack = e.target.checked; };
+  $('#saveopt').onchange = e => { saveOn = e.target.checked; if(!saveOn) deleteSaved(); else persist(); };
+  $('#start').onclick = () => {
+    if(!ack){ $('#intronote').textContent = '「上記の説明を確認しました」にチェックを入れてください。'; $('#ack').focus(); return; }
+    if(saved){ A = saved.A || {}; AUTO = saved.auto || []; saveOn = true; go(Math.max(1, saved.step || 1)); }
+    else go(1);
+  };
+  if(saved){
+    $('#fresh').onclick = () => { if(!ack){ $('#intronote').textContent = '「上記の説明を確認しました」にチェックを入れてください。'; return; } A = {}; AUTO = []; deleteSaved(); persist(); go(1); };
+    $('#delsaved').onclick = () => { deleteSaved(); saveOn = false; renderIntro(app); announce('保存データを削除しました'); };
+  }
+}
+
+/* 入力部品 */
+function radioGroup(id, opts, value, legend, note, qn){
+  return `<fieldset class="q" id="f-${id}"><legend>${qn ? `<span class="qn">${esc(qn)}</span>` : ''}${esc(legend)}</legend>${note ? `<p class="qnote">${esc(note)}</p>` : ''}<div class="opts">${opts.map(o => {
+    const code = o.code || o[0], label = o.label || o[1];
+    const sub = code === 'U' || code === 'N' || code === 'NONE';
+    return `<label class="opt${sub ? ' sub' : ''}"><input type="radio" name="${id}" value="${esc(code)}" ${value === code ? 'checked' : ''} data-id="${id}"><span>${esc(label)}</span></label>`;
+  }).join('')}</div></fieldset>`;
+}
+function checkGroup(id, opts, value, legend, note, qn, exclusive){
+  const sel = Array.isArray(value) ? value : [];
+  return `<fieldset class="q" id="f-${id}"><legend>${qn ? `<span class="qn">${esc(qn)}</span>` : ''}${esc(legend)}</legend>${note ? `<p class="qnote">${esc(note)}</p>` : ''}<div class="opts">${opts.map(o => {
+    const code = o.code || o[0], label = o.label || o[1];
+    const sub = exclusive.indexOf(code) >= 0;
+    return `<label class="opt${sub ? ' sub' : ''}"><input type="checkbox" value="${esc(code)}" ${sel.indexOf(code) >= 0 ? 'checked' : ''} data-multi="${id}" data-excl="${sub ? 1 : 0}"><span>${esc(label)}</span></label>`;
+  }).join('')}</div></fieldset>`;
+}
+
+const Q_NOTES = {
+  Q2: '顧客の集中度を見る指標です。独自価値の優劣を示すものではありません。',
+  Q8: '役員報酬のうち現場労働に相当する分を利益に戻し、同じ仕事を人に任せた場合の人件費（法定福利費などを含む）を差し引いた概算で考えてください。役員報酬をすでに費用に計上している場合、二重に差し引かないでください。',
+  Q10: 'この設問は採点しません。',
+  Q11: '30日間重大な支障がない場合は、前の設問で「30日間は重大な支障なし」を選んでください。',
+  Q13: '高度な専門性が集中していること自体は、専門性を否定するものではありません。',
+  Q15: '当てはまるものをすべて選んでください。「いずれもない」「分からない」は他と同時に選べません。',
+  Q14: '育成する対象の人がいない場合は「育成対象なし」を選んでください。習得にかかる年数そのものは評価しません。'
+};
+
+function renderBasic(){
+  let h = `<h2>基本情報</h2><p class="domsub">おおよその範囲でお答えください。</p>`;
+  C.BASIC.forEach(b => {
+    const opt = b.optional ? '（任意）' : '';
+    if(b.type === 'text'){
+      h += `<fieldset class="q" id="f-B1"><legend><label for="in-B1">${esc(b.t)}${opt}</label></legend><p class="qnote">${esc(b.note)}</p><input type="text" id="in-B1" maxlength="100" value="${esc(company)}" autocomplete="off"></fieldset>`;
+    } else if(b.type === 'select'){
+      h += `<fieldset class="q" id="f-B2"><legend><label for="in-B2">${esc(b.t)}</label></legend><select id="in-B2" data-sel="B2"><option value="">選択してください</option>${b.o.map(o => `<option ${A.B2 === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></fieldset>`;
+    } else if(b.type === 'multi'){
+      h += checkGroup(b.id, b.o, A[b.id], b.t + opt, b.note, '', ['NONE']);
+    } else {
+      h += radioGroup(b.id, b.o, A[b.id], b.t + opt, b.note);
+      if(b.id === 'B4' && A.B4) h = h.replace(/<\/fieldset>$/, `<button type="button" class="linkbtn" data-clear="B4">選択を外す</button></fieldset>`);
+    }
+  });
+  return h;
+}
+
+function renderDomain(d){
+  const D = C.DMAP[d];
+  let h = `<h2>${D.no} ${esc(D.name)}</h2><p class="domsub">${esc(D.sub)}</p>`;
+  if(A.B3 && A.B3 !== 'A' && (d === 'd1' || d === 'd4' || d === 'd5')) h += `<div class="hint">「社員」「担当者」には、実際に業務を担う家族・パートを含みます。外注先は含めません。</div>`;
+  if(A.B3 === 'A' && (d === 'd1' || d === 'd4')) h += `<div class="hint">社長おひとりの会社のため、社員に関する設問は「対象外」として自動で扱います。</div>`;
+  D.qs.forEach(id => {
+    if(!C.isVisible(A, id)) return;
+    const q = C.QMAP[id];
+    if(id === 'Q15') h += checkGroup('Q15', q.options, A.Q15, q.question, Q_NOTES.Q15, '問15', ['NONE','U']);
+    else h += radioGroup(id, C.optionsFor(A, id), A[id], q.question, Q_NOTES[id], '問' + id.slice(1));
+  });
+  // 自動で決まった設問の表示
+  const autoShown = D.qs.filter(id => !C.isVisible(A, id) && A[id] !== undefined);
+  if(autoShown.length) h += `<p class="autoans">自動で決まった設問：${autoShown.map(id => '問' + id.slice(1) + '＝' + esc(C.answerLabel(A, id))).join('／')}</p>`;
+  return h;
+}
+
+function renderTime(){
+  if(!A.T2) A.T2 = { genba: null, eigyo: null, kanri: null, keiei: null };
+  const t = A.T2;
+  const vals = C.TIME_KEYS.map(x => Number.isInteger(t[x.k]) ? t[x.k] : 0);
+  const sum = vals.reduce((a, b) => a + b, 0);
+  let h = `<h2>社長の時間</h2><p class="domsub">経営に、どれだけの時間を使えているか</p>`;
+  h += radioGroup('T1', C.HOURS.map(x => [x[0], x[1]]), A.T1, '社長の1週間の労働時間は、どれくらいですか？', '時間の換算には、各区分の中央値（例：40〜50時間未満なら45時間）を概算として使います。', '');
+  h += `<fieldset class="q" id="f-T2"><legend>その時間の内訳を、おおよその割合（整数％）で分けてください。</legend><p class="qnote">4つの合計が100%になるように入力してください。</p><div class="alloc">`;
+  C.TIME_KEYS.forEach((x, i) => {
+    h += `<div class="arow"><label for="in-T2-${x.k}">${esc(x.n)}</label><span class="desc">${esc(x.d)}</span><span class="pct"><input type="number" inputmode="numeric" min="0" max="100" step="1" id="in-T2-${x.k}" data-t2="${x.k}" value="${Number.isInteger(t[x.k]) ? t[x.k] : ''}"><span>%</span></span></div>`;
+  });
+  h += `</div><div class="sum" id="t2sum" style="color:${sum === 100 ? 'var(--teal)' : 'var(--low)'}">合計 ${sum}%${sum === 100 ? '' : '（100%になるように調整してください）'}</div>`;
+  h += `<div class="weekbar" aria-hidden="true">${C.TIME_KEYS.map((x, i) => `<div class="c-${x.k}" style="flex-basis:${vals[i]}%">${vals[i] >= 12 ? esc(x.n) : ''}</div>`).join('')}</div></fieldset>`;
+  h += `<fieldset class="q" id="f-T3"><legend><label for="in-T3">本来、経営に使いたい時間の割合は何％ですか？（任意）</label></legend><p class="qnote">入力した場合だけ、現在との差を表示します。時間の十分・不十分を一律に判定するものではありません。</p><span class="pct" style="max-width:9em"><input type="number" inputmode="numeric" min="0" max="100" step="1" id="in-T3" value="${Number.isInteger(A.T3) ? A.T3 : ''}"><span>%</span></span></fieldset>`;
+  return h;
+}
+
+function renderFuture(){
+  const D = C.DMAP.d7;
+  let h = `<h2>${D.no} ${esc(D.name)}（参考）</h2><p class="domsub">${esc(D.sub)}</p>`;
+  h += `<div class="hint">この4問は任意です。結果は「参考」として別に表示し、経営基盤の参考分類（A〜D）には含めません。</div>`;
+  h += radioGroup('FUT', [['answer','4問に答える'],['skip','まとめてスキップする']], A.FUT, '未来適応力の4問に答えますか？', '', '');
+  if(A.FUT === 'answer') D.qs.forEach(id => { if(C.isVisible(A, id)) h += radioGroup(id, C.optionsFor(A, id), A[id], C.QMAP[id].question, '', '問' + id.slice(1)); });
+  if(A.FUT === 'answer' && A.Q29 === 'D') h += `<p class="autoans">問30＝検討候補なし（問29で「検討していない」を選んだため自動で決まりました）</p>`;
+  return h;
+}
+
+function bindStep(cur){
+  $('#back').onclick = () => go(step - 1);
+  $('#next').onclick = () => {
+    const errs = stepErrors(cur);
+    if(errs.length){ showErrors = true; render(); const eb = $('#errbox'); if(eb){ eb.setAttribute('tabindex','-1'); eb.focus(); } return; }
+    go(step + 1);
+  };
+  document.querySelectorAll('input[type=radio][data-id]').forEach(el => el.onchange = () => { setAnswer(el.dataset.id, el.value); rerender(el); });
+  document.querySelectorAll('input[type=checkbox][data-multi]').forEach(el => el.onchange = () => {
+    const id = el.dataset.multi;
+    let cur = Array.isArray(A[id]) ? A[id].slice() : [];
+    if(el.checked){ cur = el.dataset.excl === '1' ? [el.value] : cur.filter(x => !document.querySelector(`input[data-multi="${id}"][value="${x}"][data-excl="1"]`)).concat(el.value); }
+    else cur = cur.filter(x => x !== el.value);
+    setAnswer(id, cur); rerender(el);
+  });
+  const b1 = $('#in-B1'); if(b1) b1.oninput = () => { company = b1.value.slice(0, 100); };
+  const b2 = $('#in-B2'); if(b2) b2.onchange = () => { setAnswer('B2', b2.value); rerender(b2); };
+  document.querySelectorAll('[data-clear]').forEach(el => el.onclick = () => { setAnswer(el.dataset.clear, null); render(); });
+  document.querySelectorAll('[data-t2]').forEach(el => el.oninput = () => {
+    const v = el.value === '' ? null : Number(el.value);
+    A.T2 = Object.assign({}, A.T2, { [el.dataset.t2]: Number.isInteger(v) ? v : null });
+    persist();
+    const vals = C.TIME_KEYS.map(x => Number.isInteger(A.T2[x.k]) ? A.T2[x.k] : 0);
+    const sum = vals.reduce((a, b) => a + b, 0);
+    const s = $('#t2sum'); s.textContent = `合計 ${sum}%` + (sum === 100 ? '' : '（100%になるように調整してください）'); s.style.color = sum === 100 ? 'var(--teal)' : 'var(--low)';
+    document.querySelectorAll('.weekbar div').forEach((d, i) => { d.style.flexBasis = Math.max(0, Math.min(100, vals[i])) + '%'; d.textContent = vals[i] >= 12 ? C.TIME_KEYS[i].n : ''; });
+  });
+  const t3 = $('#in-T3'); if(t3) t3.oninput = () => { const v = t3.value === '' ? null : Number(t3.value); if(v === null) delete A.T3; else A.T3 = Number.isInteger(v) ? v : v; persist(); };
+}
+// 分岐が変わる回答のあとは再描画し、フォーカスを保つ
+function rerender(el){
+  const key = el.id ? '#' + el.id : el.dataset.id ? `input[data-id="${el.dataset.id}"][value="${el.value}"]` : `input[data-multi="${el.dataset.multi}"][value="${el.value}"]`;
+  render();
+  const again = document.querySelector(key); if(again) again.focus();
+}
+
+/* ---------------- 結果 ---------------- */
+function levelTag(d){
+  if(!d || d.status === 'na') return `<span class="tag t-gray">対象外</span>`;
+  if(d.status === 'hold') return `<span class="tag t-gray">判定保留</span>`;
+  if(d.status === 'not_done') return `<span class="tag t-gray">未実施</span>`;
+  return `<span class="tag t-${d.level}">${C.LEVELS[d.level].label}</span>`;
+}
+function domRow(d, R){
+  const D = C.DMAP[d.id];
+  const marked = R.interest && R.interest.domains.indexOf(d.id) >= 0;
+  let bar, meta;
+  if(d.status === 'judged'){ bar = `<div class="bar" role="img" aria-label="${d.score}点"><i class="b-${d.level}" style="width:${d.score}%"></i></div>`; meta = `${d.score}点／根拠${d.k}問（適用${d.n}問・未把握${d.unknown}問）`; }
+  else if(d.status === 'hold'){ bar = `<div class="bar hatch" role="img" aria-label="判定保留"></div>`; meta = `判定保留：適用${d.n}問のうち未把握${d.unknown}問（回答率が75%未満）` + (d.refScore != null ? `／参考値${d.refScore}点（判定には使いません）` : ''); }
+  else if(d.status === 'not_done'){ bar = `<div class="bar hatch" role="img" aria-label="未実施"></div>`; meta = '未来の4問はスキップされました'; }
+  else { bar = `<div class="bar hatch" role="img" aria-label="対象外"></div>`; meta = '対象外（社長おひとりの会社のため）'; }
+  return `<div class="dom"><div class="nm">${D.no}${esc(D.name)}${marked ? '<span class="mark">関心</span>' : ''}<small>${esc(D.sub)}</small></div>${bar}${levelTag(d)}<div class="meta">${esc(meta)}</div></div>`;
+}
+function gapCard(g, expanded){
+  return `<div class="card ${expanded ? 'gold' : ''} pdfblock"><h4>${esc(g.id)}　${esc(g.name)}</h4>`
+    + `<span class="lbl">回答から確認できたこと</span>${expanded ? `<p>${esc(g.reading)}</p>` : ''}<ul>${g.evidence.map(e => `<li>${esc(e.text)}</li>`).join('')}</ul>`
+    + `<span class="lbl">考えられる背景（仮説）</span><p>${esc(g.hypo)}</p>`
+    + (expanded ? `<span class="lbl">考えてみたい問い</span><p>${esc(g.ask)}</p>` : '')
+    + `<span class="lbl">次に確認したいこと</span><p>${esc(g.check)}</p></div>`;
+}
+function stateLabel(s){ return { hit:'該当', no:'非該当', unknown:'未把握', na:'対象外' }[s]; }
+
+function renderResult(app){
+  sync();
+  const errs = C.validate(A);
+  if(errs.length){ // 念のため：未回答があれば該当ステップへ戻す
+    const S = steps(); const i = S.findIndex(s => s.ids && s.ids.some(id => errs.some(e => e.id === id)));
+    if(i > 0){ step = i; showErrors = true; render(); return; }
+  }
+  const R = C.report(A);
+  const key = C.stableKey(A);
+  if(AI.key !== key){ if(AI.ctl) AI.ctl.abort(); AI = { key: key, text: '', status: 'none', reqKey: null, ctl: null }; } // 回答が変わったらAI所見を破棄
+  if(APPLY.key !== key){ APPLY = { id: null, key: key, state: 'idle' }; }
+  const today = new Date().toLocaleDateString('ja-JP');
+  const g = R.overall.grade;
+  let h = `<div id="report">`;
+  h += `<header class="rhead pdfblock"><div class="brand">TAO 企業DNA経営システム　無料初診</div><div class="small muted">${company ? esc(company) + '　' : ''}診断日 ${today}　仕様 ${esc(R.specVersion)}</div><h1 style="font-size:clamp(24px,5vw,32px);margin-top:6px">経営健全度診断　結果</h1></header>`;
+  // 冒頭：関心・参考分類・回答範囲・免責
+  h += `<section class="pdfblock"><p style="margin-top:12px">${R.interest ? `いま最も関心のあること：<b>${esc(R.interest.label)}</b>${R.interest.domains.length ? `（関連する領域：${R.interest.domains.map(d => C.DMAP[d].no + C.DMAP[d].name).join('・')}）` : ''}` : ''}</p>`;
+  h += `<div class="grade"><div class="letter ${g === 'HOLD' ? 'hold' : ''}">${g === 'HOLD' ? '保留' : g}</div><div><div class="gl">${esc(R.grade.name)}</div><p>${esc(R.grade.text)}</p></div></div>`;
+  h += `<p class="note">${esc(C.GRADE_NOTE)}${R.overall.status === 'hold' ? '判定保留の領域があるため、参考分類も保留としています。' : `判定できた${R.overall.m}領域のうち、優先確認${R.overall.L}領域・確認・改善の余地${R.overall.M}領域。`}</p>`;
+  h += `<p class="note">回答範囲：6領域の適用設問${R.counts.applicable}問のうち、数値で回答${R.counts.scored}問・未把握${R.counts.unknown}問（対象外${R.counts.na}問）。この結果は自己申告にもとづく仮の診断であり、財務健全性、企業DNA、将来の業績を確定するものではありません。総合点は算出しません。</p></section>`;
+  // 6領域
+  h += `<section class="sec"><div class="pdfblock"><h3>6つの領域</h3>${domRow(R.domains.d1, R)}</div>${C.BASE_DOMAINS.slice(1).map(d => `<div class="pdfblock">${domRow(R.domains[d], R)}</div>`).join('')}<p class="note pdfblock">70点以上＝基盤あり、40点以上70点未満＝確認・改善の余地、40点未満＝優先確認。回答のうち「分からない」が多い（数値回答が75%未満の）領域は判定保留とし、灰色で表示します。${R.solo ? '社長おひとりの会社のため、⑤人材自律力は対象外、④意思決定力は社員に関する設問を除いて判定しています。' : ''}</p></section>`;
+  // 強み候補
+  h += `<section class="sec"><div class="pdfblock"><h3>強みの候補</h3>`;
+  if(!R.strengths.length) h += `<p>今回の回答だけでは特定できません。${R.futureStrength ? '（未来への取り組みに見られる強みの候補は、⑦未来適応力の欄をご覧ください）' : ''}</p></div>`;
+  else R.strengths.forEach((s, i) => {
+    const D = C.DMAP[s.domain];
+    const card = `<div class="card teal"><h4>${D.no}${esc(D.name)}（${s.score}点）</h4><span class="lbl">回答から確認できたこと</span><ul>${s.facts.map(f => `<li>${esc(f.text)}（問${f.id.slice(1)}）</li>`).join('')}</ul><span class="lbl">その回答が示す経営上の意味</span>${s.meaning.map(m => `<p>${esc(m)}</p>`).join('')}<span class="lbl">さらに確認したいこと</span>${s.further.map(m => `<p>${esc(m)}</p>`).join('')}</div>`;
+    h += i === 0 ? card + `</div>` : `<div class="pdfblock">${card}</div>`;
+  });
+  h += `</section>`;
+  // 未来（参考）
+  const F = R.future;
+  h += `<section class="sec pdfblock"><h3>⑦ 未来適応力（参考）</h3>${domRow(F, R)}`;
+  if(R.matrix) h += `<p style="margin-top:10px">経営基盤 × 未来適応力の参考マトリックス：<b>${esc(R.matrix.name)}</b>（経営基盤：${R.matrix.baseHigh ? '高' : '低'}／未来適応力：${R.matrix.futureHigh ? '高' : '低'}）</p><p class="note">「高」は経営基盤なら全領域70点以上、未来適応力なら70点以上を指し、「低」はその条件を満たさないことを意味します。名称は能力を確定するものではありません。</p>`;
+  else if(F.done) h += `<p class="note">参考マトリックスは、経営基盤の全対象領域と未来適応力がいずれも判定できた場合にのみ表示します。</p>`;
+  h += `<p class="note">未来適応力は参考表示であり、経営基盤の参考分類（A〜D）には含めていません。</p></section>`;
+  if(R.futureStrength){
+    const FS = R.futureStrength;
+    h += `<section class="pdfblock"><div class="card teal"><h4>未来への取り組みに見られる強み候補</h4><p class="small muted">${esc(FS.note)}</p><span class="lbl">回答から確認できたこと</span><ul>${FS.facts.map(f => `<li>${esc(f.text)}（問${f.id.slice(1)}）</li>`).join('')}</ul><span class="lbl">その回答が示す経営上の意味</span>${FS.meaning.map(m => `<p>${esc(m)}</p>`).join('')}<span class="lbl">さらに確認したいこと</span>${FS.further.map(m => `<p>${esc(m)}</p>`).join('')}</div></section>`;
+  }
+  // 依存指標
+  const Dp = R.dependency;
+  h += `<section class="sec pdfblock"><h3>社長依存の確認</h3>`;
+  h += Dp.status === 'judged' ? `<p><span class="big">${{ low:'低', mid:'中', high:'高' }[Dp.level]}</span>　<span class="muted">判定できた${Dp.determinable}項目のうち${Dp.hits}項目が該当（対象外${Dp.na}・未把握${Dp.unknown}）</span></p>`
+    : `<p><span class="big" style="font-size:22px">判定保留</span>　<span class="muted">判定できた項目が少ないため（該当${Dp.hits}／判定可能${Dp.determinable}、対象外${Dp.na}・未把握${Dp.unknown}）</span></p>`;
+  h += `<ul class="flags">${Dp.flags.map(f => `<li><span class="st st-${f.state}">${stateLabel(f.state)}</span><span>${esc(f.t)}</span></li>`).join('')}</ul>`;
+  h += `<p class="note">依存の高低は、構造的な継続リスクの目安であり、社長や社員の能力を評価するものではありません。${R.solo ? '社長おひとりの会社のため、社員に関する項目は対象外です。' : ''}</p></section>`;
+  // 専門性
+  if(R.expertise.show) h += `<section class="sec pdfblock"><h3>専門性の継承・代替策を確認</h3><div class="card teal"><p>${esc(R.expertise.text)}</p></div></section>`;
+  // 時間
+  const T = R.time, t2 = A.T2;
+  h += `<section class="sec pdfblock"><h3>社長の時間</h3><dl class="kv">`;
+  h += `<dt>週の労働時間</dt><dd>${T.hoursKnown ? '約' + T.hours + '時間（区分の中央値による概算）' : '分からない（時間への換算はしません）'}</dd>`;
+  h += `<dt>経営の割合</dt><dd>現在 ${T.keieiPct}%${T.hoursKnown ? `（週${C.fmt1(T.currentHours)}時間）` : ''}</dd>`;
+  if(T.targetPct != null){
+    h += `<dt>希望する割合</dt><dd>${T.targetPct}%${T.hoursKnown ? `（週${C.fmt1(T.targetHours)}時間）` : ''}</dd>`;
+    h += T.hoursKnown ? `<dt>差</dt><dd>週${C.fmt1(T.shortage)}時間（年間換算 約${C.fmt1(T.annual)}時間）</dd>` : `<dt>差</dt><dd>${T.ratioGap}ポイント</dd>`;
+  }
+  h += `</dl><div class="weekbar" aria-hidden="true">${C.TIME_KEYS.map(x => `<div class="c-${x.k}" style="flex-basis:${t2[x.k]}%">${t2[x.k] >= 12 ? esc(x.n) + ' ' + t2[x.k] + '%' : ''}</div>`).join('')}</div>`;
+  h += `<div class="legend">${C.TIME_KEYS.map(x => `<span><i class="c-${x.k}"></i>${esc(x.n)} ${t2[x.k]}%</span>`).join('')}</div>`;
+  h += `<p class="note">時間は区分の中央値を使った概算です。年間換算は年${C.WEEKS_PER_YEAR}週と仮定しています。時間の十分・不十分を一律に判定するものではありません。</p></section>`;
+  // ギャップ（全件）
+  const GP = R.gaps;
+  h += `<section class="sec"><div class="pdfblock"><h3>回答から見えた確認ポイント（認識のズレ・構造パターン）</h3><p class="small muted">回答どうしを照らし合わせて見えた点です。断定ではなく、確認のきっかけとしてご覧ください。優先度の高い順に表示しています。</p>`;
+  if(!GP.fired.length) h += `<p>今回の回答からは、該当する組み合わせは見つかりませんでした。</p></div>`;
+  else {
+    h += `</div>`;
+    GP.top.forEach(x => h += gapCard(x, true));
+    if(GP.rest.length){ h += `<div class="pdfblock"><h4 style="margin:10px 0 6px">そのほかの確認ポイント（${GP.rest.length}件）</h4></div>`; GP.rest.forEach(x => h += gapCard(x, false)); }
+  }
+  if(GP.undetermined.length || GP.notApplicable.length) h += `<div class="pdfblock"><p class="note">${GP.undetermined.length ? `情報が不足しているため判定できなかった組み合わせ（${GP.undetermined.length}件）：${GP.undetermined.map(x => esc(x.id + ' ' + x.name)).join('、')}。「分からない」は問題ではなく、確認すると見えてくることがあります。` : ''}${GP.notApplicable.length ? `${GP.undetermined.length ? '<br>' : ''}御社には当てはまらない（対象外の）組み合わせ：${GP.notApplicable.length}件。` : ''}</p></div>`;
+  // 優先確認の領域（ギャップとは別に表示）
+  h += `<div class="pdfblock"><h4 style="margin:12px 0 6px">優先確認の領域</h4><p>${R.lowDomains.length ? R.lowDomains.map(d => esc(C.domainLine(R.domains[d]))).join('<br>') : '40点未満の領域はありません。'}</p><p class="note">点数の最も低い領域が、他の課題の原因であるとは限りません。</p></div></section>`;
+  // 未把握一覧
+  h += `<section class="sec pdfblock"><h3>未把握の項目</h3>`;
+  h += R.unknowns.length ? `<p class="small">「分からない・確認できていない」と回答した項目です。できていないこととは区別して扱っています。</p><ul>${R.unknowns.map(u => `<li>${esc(/^Q/.test(u.id) ? '問' + u.id.slice(1) : '')} ${esc(u.text)}${u.auto ? '（前の回答から自動）' : ''}</li>`).join('')}</ul>` : `<p>ありません。</p>`;
+  h += `</section>`;
+  // 次の行動
+  h += `<section class="sec"><div class="pdfblock"><h3>次の行動：考えてみたい問いと確認したいこと</h3><p class="small muted">改善策を決める前に、まず事実を確かめるための問いです。</p></div>`;
+  R.nextActions.forEach(n => h += `<div class="card pdfblock"><h4>${esc(n.title)}</h4><span class="lbl">回答から確認できたこと</span><p>${esc(n.confirmed)}</p><span class="lbl">考えてみたい問い</span><p>${esc(n.ask)}</p><span class="lbl">確認してほしい事実・事例</span><p>${esc(n.check)}</p></div>`);
+  if(!R.nextActions.length) h += `<div class="pdfblock"><p>今回の回答から、特に優先したい確認事項は見つかりませんでした。</p></div>`;
+  if(R.finance.notes.length) h += `<div class="card gold pdfblock"><h4>資金・財務について</h4>${R.finance.notes.map(n => `<p>${esc(n.text)}</p>`).join('')}</div>`;
+  h += `</section>`;
+  // AI所見
+  h += `<section class="sec" id="aisec"><div class="pdfblock" id="aihead"><h3>AIによる所見（任意）</h3><p class="small muted" id="aistate">${AI.status === 'done' ? '以下は、固定ルールの結果をもとにAIが作成した仮説の文章です。点数や判定は変更していません。' : 'AI所見は作成していません。'}</p></div><div id="aiout"></div>`;
+  h += `<div class="noprint" id="aictl"></div></section>`;
+  h += `<section class="pdfblock"><p class="note" style="border-top:1px solid var(--line);padding-top:10px">本結果は自己申告にもとづく無料初診の結果です。数値・判定は固定ルールで算出しており、倒産・信用・業績を予測するものではありません。${esc(C.GRADE_NOTE)}</p></section>`;
+  h += `</div>`; // #report
+  // 操作
+  h += `<div class="nav noprint"><button type="button" class="btn ghost" id="edit">回答を見直す</button><button type="button" class="btn navy" id="pdfbtn">結果をPDFで保存</button><button type="button" class="btn ghost" id="restart">最初からやり直す</button></div><p class="note noprint" id="pdfnote" role="status"></p>`;
+  if(saveOn) h += `<p class="note noprint">この端末に回答を保存しています（${SAVE_DAYS}日間）。<button type="button" class="linkbtn" id="delsaved2">保存データを削除する</button></p>`;
+  h += `<div class="noprint" id="applysec"></div>`;
+  app.innerHTML = h;
+  $('#edit').onclick = () => go(1);
+  $('#restart').onclick = () => { if(confirm('回答をすべて消して、最初からやり直しますか？')){ A = {}; AUTO = []; company = ''; deleteSaved(); saveOn = false; go(0); } };
+  $('#pdfbtn').onclick = exportPDF;
+  const ds = $('#delsaved2'); if(ds) ds.onclick = () => { deleteSaved(); saveOn = false; ds.parentElement.textContent = '保存データを削除しました。'; };
+  if(AI.status === 'done') renderAIText(AI.text);
+  setupAI(R, key);
+  setupApply(R, key);
+}
+
+/* ---------------- AI所見（任意・同意後のみ） ---------------- */
+let tsLoading = null;
+function loadTurnstile(){
+  if(window.turnstile) return Promise.resolve();
+  if(tsLoading) return tsLoading;
+  tsLoading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  return tsLoading;
+}
+function mountTurnstile(el, onToken){
+  if(!CONFIG.turnstileSiteKey){ onToken(''); return; }
+  loadTurnstile().then(() => { window.turnstile.render(el, { sitekey: CONFIG.turnstileSiteKey, callback: onToken, 'expired-callback': () => onToken(null), language: 'ja' }); }).catch(() => { el.textContent = '確認用の部品を読み込めませんでした。'; });
+}
+function renderAIText(text){
+  const out = $('#aiout'); out.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'ai';
+  let block = null;
+  text.split(/\n+/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    if(l.startsWith('■')){ block = document.createElement('div'); block.className = 'card pdfblock'; const hh = document.createElement('h4'); hh.textContent = l.replace(/^■\s*/, ''); block.appendChild(hh); box.appendChild(block); }
+    else { if(!block){ block = document.createElement('div'); block.className = 'card pdfblock'; box.appendChild(block); } const p = document.createElement('p'); p.textContent = l; block.appendChild(p); }
+  });
+  out.appendChild(box);
+}
+function setupAI(R, key){
+  const el = $('#aictl');
+  if(!CONFIG.aiEnabled){ el.innerHTML = `<p class="note">AI所見は現在ご利用いただけません。診断結果とPDF保存はそのままご利用いただけます。</p>`; return; }
+  el.innerHTML = `<div class="box"><p class="small"><b>送信先と内容：</b>AI所見を作成する場合に限り、Anthropic社（米国）のAI（Claude API）へ、回答のコード（選択肢の記号）・業種・規模・計算済みの結果を送信します。会社名・連絡先・自由記述は送信しません。目的は所見の文章作成のみです。送信先での保持条件はAnthropic社の規約によります${CONFIG.aiRetentionNote ? '（' + esc(CONFIG.aiRetentionNote) + '）' : ''}。同意を取り消すと以後は送信しませんが、送信済みのデータの削除は保証できません。</p>
+    <label class="check"><input type="checkbox" id="aiconsent"><span>上記に同意して、AI所見を作成する</span></label><div class="ts" id="aits"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="aibtn" disabled>${AI.status === 'done' ? '所見は作成済みです' : 'AI所見を作成する'}</button><button type="button" class="btn ghost" id="aistop" hidden>中止</button></div><p class="note" id="ainote" role="status"></p></div>`;
+  let token = CONFIG.turnstileSiteKey ? null : '';
+  const btn = $('#aibtn'), stop = $('#aistop'), note = $('#ainote'), cb = $('#aiconsent');
+  const refresh = () => { btn.disabled = !(cb.checked && token !== null) || AI.status === 'loading' || AI.status === 'done'; };
+  cb.onchange = () => { if(cb.checked && CONFIG.turnstileSiteKey && !$('#aits').childElementCount) mountTurnstile($('#aits'), t => { token = t; refresh(); }); refresh(); };
+  stop.onclick = () => { if(AI.ctl) AI.ctl.abort(); };
+  btn.onclick = async () => {
+    if(!cb.checked) return;                               // 未同意なら送信しない
+    if(AI.status === 'done' && AI.key === key) return;    // 同一回答の連打防止
+    const reqKey = key; const ctl = new AbortController();
+    AI.status = 'loading'; AI.reqKey = reqKey; AI.ctl = ctl; refresh(); stop.hidden = false; note.textContent = '所見を作成しています（30秒〜1分ほどかかります）';
+    try{
+      const r = await fetch('/api/insight', { method:'POST', headers:{ 'Content-Type':'application/json' }, signal: ctl.signal,
+        body: JSON.stringify({ consent: true, spec: C.SPEC_VERSION, answers: C.normalize(A), turnstileToken: token || '' }) });
+      const data = await r.json().catch(() => ({}));
+      if(AI.key !== reqKey) return;                        // 回答が変わった後の古い応答は破棄
+      if(!r.ok || !data.text) throw { code: data.error || r.status };
+      AI.status = 'done'; AI.text = data.text; renderAIText(data.text);
+      $('#aistate').textContent = '以下は、固定ルールの結果をもとにAIが作成した仮説の文章です。点数や判定は変更していません。';
+      note.textContent = ''; btn.textContent = '所見は作成済みです';
+    }catch(e){
+      if(AI.key !== reqKey) return;
+      AI.status = 'failed';
+      const code = e && e.code;
+      note.textContent = (e && e.name === 'AbortError') ? '中止しました。' : code === 'rate_limited' || code === 429 ? '利用が集中しています。時間をおいてお試しください。診断結果とPDFはそのままご利用いただけます。' : code === 'timeout' || code === 504 ? '時間内に作成できませんでした。診断結果とPDFはそのままご利用いただけます。' : '所見を作成できませんでした。診断結果とPDFはそのままご利用いただけます。';
+      $('#aistate').textContent = 'AI所見は作成されていません（' + ((e && e.name === 'AbortError') ? '中止' : '作成失敗') + '）。';
+      if(CONFIG.turnstileSiteKey && window.turnstile){ token = null; try{ window.turnstile.reset(); }catch(_){} }
+    }finally{ stop.hidden = true; AI.ctl = null; refresh(); }
+  };
+}
+
+/* ---------------- 高解像度経営分析の申し込み（APPLY_ENABLED のときだけ表示） ---------------- */
+function uuid(){ if(crypto.randomUUID) return crypto.randomUUID(); const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const h = [...b].map(x => x.toString(16).padStart(2,'0')).join(''); return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`; }
+function setupApply(R, key){
+  const el = $('#applysec');
+  if(!CONFIG.applyEnabled || !CONFIG.terms) return;
+  const T = CONFIG.terms;
+  el.innerHTML = `<section class="sec"><div class="next"><h3>高解像度経営分析<br><span style="font-size:15px;font-weight:400">― 経営構造と自社の可能性を深く知るために ―</span></h3>
+    <p>今回の回答から見えた仮説を、決算書や業務の実際の記録、ヒアリングで確かめ、経営構造と自社の可能性を深く分析します。</p>
+    <div class="price">${esc(T.priceLabel)}</div><ul>${T.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${T.credit ? `<p class="small">${esc(T.credit)}</p>` : ''}<p class="note">条件の版：${esc(T.version)}　お支払い方法は、お申し込み後にメールでご案内します。</p>
+    <div class="card"><label>お名前<span class="req">必須</span><input type="text" id="ap-name" autocomplete="name" maxlength="100"></label>
+    <label>メールアドレス<span class="req">必須</span><input type="email" id="ap-mail" autocomplete="email" inputmode="email" maxlength="200"></label>
+    <label>会社名（任意）<input type="text" id="ap-co" autocomplete="organization" maxlength="200" value="${esc(company)}"></label>
+    <label>電話番号（任意）<input type="tel" id="ap-tel" autocomplete="tel" maxlength="50"></label>
+    <label>ご相談したいこと（任意）<textarea id="ap-msg" maxlength="2000" rows="3"></textarea></label>
+    <input type="text" id="ap-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+    <label class="check"><input type="checkbox" id="ap-consent"><span>上記の料金・内容を確認しました。また、入力した連絡先と今回の診断データ（回答と結果）を、申し込み対応のためにTAOへ提供することに同意します。${CONFIG.privacyUrl ? `（<a href="${esc(CONFIG.privacyUrl)}" target="_blank" rel="noopener">個人情報の取扱い</a>）` : ''}</span></label><div class="ts" id="apts"></div>
+    <button type="button" class="btn" id="ap-btn">申し込む</button><p class="note" id="ap-note" role="status" style="color:var(--sub)"></p></div></div></section>`;
+  let token = CONFIG.turnstileSiteKey ? null : '';
+  $('#ap-consent').onchange = e => { if(e.target.checked && CONFIG.turnstileSiteKey && !$('#apts').childElementCount) mountTurnstile($('#apts'), t => { token = t; }); };
+  const btn = $('#ap-btn'), note = $('#ap-note');
+  btn.onclick = async () => {
+    const name = $('#ap-name').value.trim(), mail = $('#ap-mail').value.trim();
+    if(!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ note.textContent = 'お名前と、正しい形式のメールアドレスを入力してください。'; return; }
+    if(!$('#ap-consent').checked){ note.textContent = '内容をご確認のうえ、同意のチェックを入れてください。'; return; }
+    if(token === null){ note.textContent = '確認用のチェックが完了するまでお待ちください。'; return; }
+    if(!APPLY.id) APPLY.id = uuid();  // 再送時も同じ申込IDを使う
+    btn.disabled = true; note.textContent = '送信しています…';
+    try{
+      const r = await fetch('/api/apply', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({
+        applicationId: APPLY.id, consent: true, termsVersion: T.version, spec: C.SPEC_VERSION, hp: $('#ap-hp').value,
+        contact: { name, mail, company: $('#ap-co').value.trim(), tel: $('#ap-tel').value.trim(), message: $('#ap-msg').value.trim() },
+        answers: C.normalize(A), turnstileToken: token || '' }) });
+      const d = await r.json().catch(() => ({}));
+      if(!r.ok || !d.recorded) throw { code: d.error || r.status };
+      if(d.reply === 'sent'){ note.textContent = `お申し込みを受け付けました（受付番号：${d.applicationId.slice(0,8)}）。確認のメールをお送りしました。`; btn.textContent = '申し込み済み'; APPLY.state = 'done'; }
+      else { note.textContent = `お申し込みは受け付けました（受付番号：${d.applicationId.slice(0,8)}）が、確認メールの送信に失敗しました。もう一度押すと、メールの送信だけを再試行します。`; btn.textContent = '確認メールを再送する'; btn.disabled = false; if(CONFIG.turnstileSiteKey && window.turnstile){ token = null; try{ window.turnstile.reset(); }catch(_){} } }
+    }catch(e){
+      btn.disabled = false;
+      const code = e && e.code;
+      note.textContent = code === 'rate_limited' || code === 429 ? '短時間に送信が続いたため受け付けできませんでした。時間をおいてお試しください。' : '送信できませんでした。時間をおいてもう一度お試しください（同じ受付番号で再送するため、二重に申し込まれることはありません）。';
+      if(CONFIG.turnstileSiteKey && window.turnstile){ token = null; try{ window.turnstile.reset(); }catch(_){} }
+    }
+  };
+}
+
+/* ---------------- PDF（外部送信なし・カード単位で改ページ） ---------------- */
+// キャンバスの指定範囲で、文字のない（背景だけの）行を探す。見つからなければ -1
+function findBlankRow(cv, from, to){
+  // カードの左右の枠線を無視するため、内側（幅の4%〜96%）だけを調べる
+  const ctx = cv.getContext('2d'); const x0 = Math.floor(cv.width * 0.04), w = Math.floor(cv.width * 0.92);
+  for(let y = to; y > from; y--){
+    const d = ctx.getImageData(x0, y, w, 1).data; let blank = true;
+    for(let i = 0; i < d.length; i += 8){ if(d[i] < 235 || d[i+1] < 235 || d[i+2] < 235){ blank = false; break; } }
+    if(blank) return y;
+  }
+  return -1;
+}
+async function exportPDF(){
+  const note = $('#pdfnote'), btn = $('#pdfbtn');
+  if(!window.html2canvas || !window.jspdf){ note.textContent = 'PDFの準備ができていません。数秒おいてからもう一度押してください。'; return; }
+  btn.disabled = true; note.textContent = 'PDFを作成しています…';
+  document.body.classList.add('pdfmode');
+  try{
+    await new Promise(r => setTimeout(r, 80));
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit:'mm', format:'a4' });
+    const PW = 210, PH = 297, M = 14, W = PW - M*2, MAXH = PH - M*2 - 6;
+    let y = M;
+    const blocks = [...document.querySelectorAll('#report .pdfblock')].filter(b => b.offsetParent !== null && !b.closest('.noprint') && !(b.parentElement && b.parentElement.closest('.pdfblock')));
+    for(const b of blocks){
+      const cv = await html2canvas(b, { scale: 2, backgroundColor: '#FFFFFF', logging: false });
+      const pxPerMm = cv.width / W; const hmm = cv.height / pxPerMm;
+      if(hmm <= MAXH){
+        if(y + hmm > PH - M - 6){ pdf.addPage(); y = M; }
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', M, y, W, hmm); y += hmm + 2;
+      } else {
+        // 1ページを超えるカードは、文字のない行で分割（文章・行の途中で切らない）
+        let sy = 0;
+        while(sy < cv.height){
+          if(y > M + 1){ pdf.addPage(); y = M; }
+          const room = Math.floor(MAXH * pxPerMm);
+          let cut = cv.height - sy <= room ? cv.height : findBlankRow(cv, sy + Math.floor(room * 0.5), sy + room);
+          if(cut < 0) cut = sy + room;
+          const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cut - sy;
+          c2.getContext('2d').drawImage(cv, 0, sy, cv.width, cut - sy, 0, 0, cv.width, cut - sy);
+          const h2 = (cut - sy) / pxPerMm;
+          pdf.addImage(c2.toDataURL('image/jpeg', 0.92), 'JPEG', M, y, W, h2); y += h2 + 2; sy = cut;
+        }
+      }
+    }
+    const n = pdf.getNumberOfPages();
+    for(let i = 1; i <= n; i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(140); pdf.text(`${i} / ${n}`, PW - M, PH - 6, { align:'right' }); pdf.text('TAO-BHA-2.0', M, PH - 6); }
+    const fname = `経営健全度診断_${(company || '').replace(/[\\/:*?"<>|\s]/g,'')}${company ? '_' : ''}${new Date().toISOString().slice(0,10)}.pdf`;
+    window.__lastPdf = pdf; // テスト用
+    pdf.save(fname); note.textContent = '';
+  }catch(e){
+    note.textContent = 'PDFを作成できませんでした。もう一度お試しください。';
+  }finally{
+    document.body.classList.remove('pdfmode'); btn.disabled = false;
+  }
+}
+
+/* ---------------- 起動 ---------------- */
+fetch('/api/config', { headers: { 'Accept':'application/json' } }).then(r => r.ok ? r.json() : null).then(c => { if(c) CONFIG = c; }).catch(() => {}).finally(() => { if(step === 0) render(); });
+render();
+</script>
+</body>
+</html>
