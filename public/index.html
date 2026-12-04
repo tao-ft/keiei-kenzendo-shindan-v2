@@ -415,7 +415,9 @@ function bindStep(cur){
     setAnswer(id, cur); rerender(el);
   });
   const b1 = $('#in-B1'); if(b1) b1.oninput = () => { company = b1.value.slice(0, 100); };
-  const b2 = $('#in-B2'); if(b2) b2.onchange = () => { setAnswer('B2', b2.value); rerender(b2); };
+  // 業種は他の設問の表示に影響しないため、選択後に画面を再描画しない。
+  // 再描画して新しいプルダウンにフォーカスを戻すと、スマートフォンでは選択肢一覧が開き直してしまう（Ver.1.0 と同じく値の保存だけにする）。
+  const b2 = $('#in-B2'); if(b2) b2.onchange = () => { setAnswer('B2', b2.value); };
   document.querySelectorAll('[data-clear]').forEach(el => el.onclick = () => { setAnswer(el.dataset.clear, null); render(); });
   document.querySelectorAll('[data-t2]').forEach(el => el.oninput = () => {
     const v = el.value === '' ? null : Number(el.value);
