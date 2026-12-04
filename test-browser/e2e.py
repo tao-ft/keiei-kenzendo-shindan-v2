@@ -28,10 +28,9 @@ def serve():
     return srv
 
 TERMS = {"version": "2026-12-02-provisional", "priceLabel": "33,000円（税込）", "items": ["資料分析", "ヒアリング 90分", "報告 60分"], "credit": "充当条件"}
-AI_TEXT = '\n'.join(['■御社の経営を支えているもの', '回答Q5・Q6からは、利益を意識した判断が行われている可能性があります。' * 4,
-                     '■回答から見えた構造', '回答Q16とQ18の組み合わせからは、基準の適用範囲を確認する余地がうかがえます。' * 4,
-                     '■今後確認したいこと', '・直近1か月の判断待ちの事例を3件確認する。' * 3,
-                     '■現時点で判断できないこと', '未把握の項目（Q8など）は、試算や記録を確認するまで判断できません。' * 3])
+AI_TEXT = '\n'.join(['■現在の経営状態', '事業を成り立たせる仕組みには確認したい点があり、組織として判断し動く仕組みは整っていると考えられます。',
+                     '■経営の持続可能性について', '組織の力が、お客様への価値や利益に十分に結びついていない可能性があります。整った仕組みが、価格や提案の場面で生かされているかが鍵になりそうです。',
+                     '■経営者への問いかけ', '社員が日々生み出している価値を、お客様はどのような言葉で評価しているでしょうか。'])
 
 results = []
 def record(name, ok, detail=''):
@@ -118,7 +117,7 @@ def main():
         walk_to_result(page)
         record('E1 クリックで全ステップを回答し結果まで到達（デスクトップ）', page.query_selector('#report') is not None)
         txt = page.inner_text('#report')
-        record('E1 結果に参考分類・6領域・未来・依存・時間・次の行動を表示', all(s in txt for s in ['経営基盤充実型', '6つの領域', '未来適応力', '社長依存の確認', '社長の時間', '次の行動']), txt[:200])
+        record('E1 結果に健全度診断所見・6つの経営基盤・バランス・未来・組織の自律性・時間・次の行動を表示', all(s in txt for s in ['健全度診断所見', '現在の6つの経営基盤', '経営基盤のバランス', '未来適応力', '組織の自律性の確認', '社長依存の確認', '社員自律の確認', '社長の時間', '次の行動']) and '経営基盤充実型' not in txt and '強みの候補' not in txt, txt[:200])
         record('E1 AI未設定でも結果とPDFボタンを表示', page.query_selector('#pdfbtn') is not None and 'AI所見は現在ご利用いただけません' in page.inner_text('#aisec'))
         record('E1 外部への通信なし（フォント・CDNを含む）', len(ext) == 0, ext)
         ctx.close()
@@ -193,7 +192,7 @@ def main():
         page.check('#aiconsent'); page.click('#aibtn'); page.wait_for_selector('#aiout .card')
         sent = calls[-1] if calls else {}
         record('E4 同意後に送信、会社名・B1を含まない', len(calls) == 1 and 'サンプル' not in json.dumps(sent, ensure_ascii=False) and 'B1' not in sent.get('answers', {}))
-        record('E4 AI所見はテキストとして描画（見出し4つ）', len(page.query_selector_all('#aiout h4')) == 4)
+        record('E4 AI所見はテキストとして描画（見出し3つ）', len(page.query_selector_all('#aiout h4')) == 3)
         page.click('#aibtn', force=True); page.wait_for_timeout(200)
         record('E4 同一回答の連打で再送しない', len(calls) == 1, len(calls))
         # 回答変更でAI所見を破棄
@@ -258,20 +257,106 @@ def main():
         record('E6 T19 メール失敗時は「受付済み・メール未送信」と表示し、再送は同じ申込ID', len(ap) == 2 and ap[0]['applicationId'] == ap[1]['applicationId'] and '受け付けました' in n1 and '失敗' in n1 and '確認のメールをお送りしました' in n2, [n1, n2])
         record('E6 会社名は申込フォームの任意項目として送信', ap and ap[0]['contact']['company'] == '株式会社サンプル')
         ctx.close()
-        # E7 r2：未来への取り組みに見られる強み候補・仮説の区別表示・判定不能の一覧
-        LOWBASE = dict(HEAVY); LOWBASE.update({"Q27": "B", "Q28": "A", "Q29": "A", "Q30": "A", "Q12": "U", "Q13": "U", "Q3": "C", "Q6": "D", "Q16": "D", "Q18": "A"})
-        ctx, page = new_page(browser)
-        page.goto(BASE); page.wait_for_selector('#start'); set_state(page, LOWBASE, '')
+        # E7 r3：表示順・マトリクス4象限と未診断・判定保留・組織の自律性・関連診断・スマホ表示・PDF
+        def fresh(w=1280, h=900, cfg=None, insight=None):
+            c, pg = new_page(browser, w, h, cfg=cfg, insight=insight)
+            pg.goto(BASE); pg.wait_for_selector('#start'); pg.wait_for_timeout(150)
+            return c, pg
+        ALLA = {"B2": "製造業", "B3": "C", "B8": "B", "B9": "B", "B10": "A", "B11": "B", "B13": "A", "B14": "B", "T1": "B", "T2": {"genba": 40, "eigyo": 30, "kanri": 20, "keiei": 10}, "FUT": "answer", "Q10": "D", "Q15": ["NONE"]}
+        for q in range(1, 31):
+            k = f'Q{q}'
+            if k not in ALLA and k not in ('Q11',): ALLA[k] = 'A'
+        ALLA['Q11'] = 'A'
+        def st(over):
+            a = json.loads(json.dumps(ALLA)); a.update(over)
+            if a.get('Q29') == 'D': a.pop('Q30', None)
+            return a
+        ctx, page = fresh()
+        order = ['健全度診断所見', '現在の6つの経営基盤', '経営基盤のバランス', '未来適応力（参考）と参考マトリクス', '組織の自律性の確認', '社長の時間', '回答から見えた確認ポイント', '優先確認の領域・未把握の項目', '次の行動', 'AIによる所見']
+        set_state(page, st({}), '')
         rt = page.inner_text('#report')
-        record('E7 r2 未来への取り組みに見られる強み候補を別枠で表示（先頭はQ30）', '未来への取り組みに見られる強み候補' in rt and '検討した候補をお客様に試し' in rt and '経営基盤の評価にかかわらず' in rt)
-        record('E7 r2 確認ポイントに「考えられる背景（仮説）」と「考えてみたい問い」を区別して表示', '考えられる背景（仮説）' in rt and '考えてみたい問い' in rt and '回答から確認できたこと' in rt)
-        record('E7 r2 業務再現力が判定保留のときG12を判定不能として一覧表示', '判定できなかった組み合わせ' in rt and 'G12 業務整備と価値創造' in rt and page.evaluate("C.report(A).domains.d3.status") == 'hold')
+        pos = [rt.find(x) for x in order]
+        record('E7 r3 結果の表示順（所見→6基盤→バランス→未来とマトリクス→組織の自律性→時間→確認ポイント→優先確認・未把握→次の行動→AI）', all(p >= 0 for p in pos) and pos == sorted(pos), list(zip(order, pos)))
+        quads = [({}, '自律成長準備型'), ({"Q1": "B", "Q2": "B", "Q3": "B", "Q4": "B"}, '基盤整備型'), ({"Q27": "D", "Q28": "D"}, '未来探索型'), ({"Q1": "B", "Q2": "B", "Q3": "B", "Q4": "B", "Q27": "D", "Q28": "D"}, '構造確認型')]
+        okq = []
+        for over, name in quads:
+            set_state(page, st(over), '')
+            on = page.query_selector_all('.mx-cell.on')
+            okq.append(len(on) == 1 and name in on[0].inner_text() and '今回の結果' in on[0].inner_text() and on[0].get_attribute('aria-current') == 'true' and name in page.inner_text('.mx-desc'))
+        record('E7 r3 マトリクス4象限：該当の象限だけを枠・背景・「今回の結果」で強調し、説明文を表示', all(okq), okq)
+        cells = [c.inner_text().strip() for c in page.query_selector_all('.mx-cell')]
+        record('E7 r3 マトリクスの配置（左上 基盤整備型・右上 自律成長準備型・左下 構造確認型・右下 未来探索型）', [c.split('\n')[-1] for c in cells] == ['基盤整備型', '自律成長準備型', '構造確認型', '未来探索型'], cells)
+        set_state(page, st({"FUT": "skip"}), '')
+        nd = page.query_selector('.mx-cell.on') is None and '未診断' in page.inner_text('.mx-desc')
+        set_state(page, st({"Q27": "U", "Q28": "U"}), '')
+        hd = page.query_selector('.mx-cell.on') is None and '判定保留' in page.inner_text('.mx-desc')
+        record('E7 r3 未来適応力の未診断・判定保留は分類せず、その旨を表示', nd and hd)
+        # 組織の自律性：PDFと同じ組み合わせ（依存 低・人材自律力 確認・改善の余地）
+        set_state(page, st({"Q19": "C", "Q20": "B", "Q22": "B"}), '')
+        rt = page.inner_text('#report')
+        record('E7 r3 社長依存（低）と社員自律（確認・改善の余地）を並べ、比較所見を表示', '社長依存の確認' in rt and '社員自律の確認' in rt and '二つの結果から考えてみたいこと' in rt and '社長への依存傾向は低いものの、社員の自律を支える経営基盤には確認・改善の余地があります。' in rt and '根拠となった設問と回答' in rt)
+        cols = page.evaluate("getComputedStyle(document.querySelector('#report .two')).gridTemplateColumns.split(' ').length")
+        record('E7 r3 PCでは2カラム', cols == 2, cols)
+        set_state(page, st({"Q19": "U", "Q20": "U"}), '')
+        record('E7 r3 人材自律力が判定保留なら比較所見を出さない', '二つの結果から考えてみたいこと' not in page.inner_text('#report') and '判定保留' in page.inner_text('#report .two'))
+        set_state(page, st({"B3": "A", "Q14": "N"}), '')
+        rt = page.inner_text('#report')
+        record('E7 r3 一人企業：社員自律は対象外、比較所見なし、情緒的経営基盤の総合スコアなし', '社長おひとりの会社のため、社員自律の確認は対象外です' in rt and '二つの結果から考えてみたいこと' not in rt and '総合スコアは表示しません' in rt)
+        # バランス：平均70以上でも人材自律力の課題を明示
+        set_state(page, st({"Q19": "C", "Q20": "C", "Q21": "C", "Q22": "B"}), '')
+        bt = page.inner_text('#report .two')
+        record('E7 r3 バランス：平均70点以上でも70点未満の領域名と理由を表示', '70点未満の領域' in bt and '⑤人材自律力' in bt and '平均点は70点以上ですが' in bt)
+        ctx.close()
+        # 関連する無料診断
+        cfgR = {"aiEnabled": False, "applyEnabled": False, "relatedUrls": {"stress": "https://example.com/stress", "aiMatching": "https://example.com/aim"}}
+        ctx, page = fresh(cfg=cfgR)
+        set_state(page, st({"Q19": "C", "Q20": "C", "Q1": "C", "Q2": "C"}), '')
+        rel = page.inner_text('#related') if page.query_selector('#related') else ''
+        record('E7 r3 関連診断：条件に該当しURL設定ありなら、AI所見の下に表示（見出し・説明文どおり）', '自社の経営について、もう少し深く考えてみませんか？' in rel and '経営者の隠れストレス診断' in rel and 'AIマッチング診断' in rel and page.evaluate("document.querySelector('#related').compareDocumentPosition(document.querySelector('#aisec')) & Node.DOCUMENT_POSITION_PRECEDING") > 0)
+        set_state(page, st({}), '')
+        record('E7 r3 関連診断：該当がなければセクションごと非表示', page.query_selector('#related') is None)
+        set_state(page, st({"B3": "A", "Q14": "N", "Q12": "C", "Q13": "D", "Q1": "C", "Q2": "C"}), '')
+        rel = page.inner_text('#related') if page.query_selector('#related') else ''
+        record('E7 r3 関連診断：一人企業にはストレス診断を表示しない', 'AIマッチング診断' in rel and '隠れストレス' not in rel)
+        ctx.close()
+        ctx, page = fresh(cfg={"aiEnabled": False, "applyEnabled": False, "relatedUrls": {"stress": "", "aiMatching": ""}})
+        set_state(page, st({"Q19": "C", "Q20": "C", "Q1": "C"}), '')
+        record('E7 r3 関連診断：URL未設定なら表示しない', page.query_selector('#related') is None)
+        ctx.close()
+        # AI所見：3見出し・固定の注意書き・エラー文言
+        mode2 = {'status': 200}
+        def ins2(route):
+            if mode2['status'] != 200: return route.fulfill(status=mode2['status'], content_type='application/json', body=json.dumps({'error': 'invalid_output'}))
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'text': AI_TEXT}))
+        ctx, page = fresh(cfg={"aiEnabled": True, "applyEnabled": False, "turnstileSiteKey": ""}, insight=ins2)
+        set_state(page, st({"Q5": "D", "Q6": "D", "Q7": "C"}), '')
+        page.check('#aiconsent'); page.click('#aibtn'); page.wait_for_selector('#aiout .card')
+        heads = [x.inner_text() for x in page.query_selector_all('#aiout h4')]
+        record('E7 r3 AI所見は3見出しで表示し、固定の注意書きを添える', heads == ['現在の経営状態', '経営の持続可能性について', '経営者への問いかけ'] and '本所見は回答に基づく仮説です。実際の経営課題の原因や社員の意識、将来の業績を確定するものではありません。' in page.inner_text('#aiout'), heads)
         with page.expect_download(timeout=60000) as dl:
             page.click('#pdfbtn')
-        path3 = os.path.join(SAMPLES, 'sample-report-future-strength.pdf'); dl.value.save_as(path3)
-        record('E7 r2 未来の強み候補を含むPDFを保存', os.path.getsize(path3) > 30000)
-        page.set_viewport_size({'width': 320, 'height': 640})
-        record('E7 幅320pxで新しいカードも横スクロールなし', no_hscroll(page))
+        path3 = os.path.join(SAMPLES, 'sample-report-r3.pdf'); dl.value.save_as(path3)
+        record('E7 r3 マトリクス・組織の自律性・AI所見を含むPDFを保存', os.path.getsize(path3) > 30000, page.evaluate('window.__lastPdf.getNumberOfPages()'))
+        page.evaluate("() => { A.Q1 = 'B'; const S = steps(); go(S.length - 1); }")
+        mode2['status'] = 502
+        page.check('#aiconsent'); page.click('#aibtn'); page.wait_for_timeout(500)
+        record('E7 r3 AI所見のエラー時は指定の文言を表示し、結果は維持', 'AI所見を正常に作成できませんでした。診断結果や評価には影響ありません。' in page.inner_text('#ainote') and page.query_selector('#report .mx') is not None)
+        ctx.close()
+        # スマホ（320px）：縦並び・横スクロールなし
+        ctx, page = fresh(320, 700)
+        set_state(page, st({"Q19": "C", "Q20": "B", "Q27": "D", "Q28": "D"}), '株式会社テスト')
+        cols = page.evaluate("getComputedStyle(document.querySelector('#report .two')).gridTemplateColumns.split(' ').length")
+        record('E7 r3 スマホ幅320px：組織の自律性・バランスは縦並び、横スクロールなし', cols == 1 and no_hscroll(page), cols)
+        page.screenshot(path=os.path.join(OUT, 'result-r3-320.png'), full_page=True)
+        with page.expect_download(timeout=60000) as dl:
+            page.click('#pdfbtn')
+        path4 = os.path.join(SAMPLES, 'sample-report-r3-mobile-no-ai.pdf'); dl.value.save_as(path4)
+        record('E7 r3 スマホ幅・AI未設定でもPDF保存', os.path.getsize(path4) > 30000)
+        ctx.close()
+        # Q5の文言
+        ctx, page = fresh()
+        page.evaluate("() => { A = {B2:'製造業',B3:'C',B8:'B',B9:'B',B10:'A',B11:'G',B13:'A',B14:'B'}; AUTO=[]; ack = true; go(3); }")
+        record('E7 r3 Q5の質問文を変更', '商品・案件・顧客別の粗利を、どの程度把握・活用していますか？' in page.inner_text('#app'))
         ctx.close()
         browser.close()
     srv.shutdown()

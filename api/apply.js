@@ -21,11 +21,12 @@ function summaryOf(A, R) {
   const L = [];
   const size = C.answerLabel(A, 'B3');
   L.push('【業種・規模】' + A.B2 + '／社長以外' + size);
-  L.push('【参考分類】' + (R.overall.grade === 'HOLD' ? '保留' : R.overall.grade) + '：' + R.grade.name);
+  L.push('【健全度診断所見】' + (R.overall.grade === 'HOLD' ? '判定保留' : R.overall.grade) + '：' + R.grade.text);
   L.push('【6領域】');
   C.BASE_DOMAINS.forEach(function (d) { L.push('　' + C.domainLine(R.domains[d])); });
-  L.push('【未来適応力（参考）】' + (R.future.done ? C.domainLine(R.future) : '未実施') + (R.matrix ? '／' + R.matrix.name : ''));
-  if (R.futureStrength) L.push('【未来への取り組みに見られる強み候補】' + R.futureStrength.facts.map(function (f) { return f.id; }).join('、'));
+  L.push('【未来適応力（参考）】' + (R.future.done ? C.domainLine(R.future) : '未実施') + '／参考マトリクス：' + (R.matrix.status === 'judged' ? R.matrix.name : R.matrix.label));
+  L.push('【経営基盤のバランス】' + R.balance.items.map(function (b) { return b.name + '：' + (b.level ? C.BALANCE_LEVELS[b.level].label : { hold: '判定保留', solo: '一人企業のため総合評価なし', partial: '一部対象外' }[b.status]) + (b.average != null && b.status !== 'solo' ? '（平均' + b.average + '点・参考）' : ''); }).join('／'));
+  L.push('【社員自律（⑤人材自律力）】' + (R.autonomy.staff.status === 'judged' ? R.autonomy.staff.score + '点・' + C.LEVELS[R.autonomy.staff.level].label : R.autonomy.staff.status === 'na' ? '対象外' : '判定保留'));
   const Dp = R.dependency;
   L.push('【社長依存】' + (Dp.status === 'judged' ? { low: '低', mid: '中', high: '高' }[Dp.level] : '保留') + '（該当' + Dp.hits + '／判定可能' + Dp.determinable + '、対象外' + Dp.na + '・未把握' + Dp.unknown + '）');
   if (R.expertise.show) L.push('【専門性】問13=' + R.expertise.code);
@@ -76,7 +77,7 @@ async function handler(req, res, deps) {
     spec: C.SPEC_VERSION,
     name: contact.name, mail: contact.mail, company: contact.company, tel: contact.tel, message: contact.message,
     industry: A.B2, size: C.answerLabel(A, 'B3'),
-    referenceClass: (R.overall.grade === 'HOLD' ? '保留' : R.overall.grade) + '：' + R.grade.name,
+    referenceClass: R.overall.grade === 'HOLD' ? '判定保留' : R.overall.grade,
     domains: C.BASE_DOMAINS.concat(['d7']).map(function (x) { const r = R.domains[x]; return { id: x, name: C.DMAP[x].name, value: r.status === 'judged' ? r.score : r.status === 'hold' ? '保留' : r.status === 'na' ? '対象外' : '未実施' }; }),
     dependency: R.dependency.status === 'judged' ? { low: '低', mid: '中', high: '高' }[R.dependency.level] : '保留',
     gaps: R.gaps.fired.map(function (g) { return g.id + ' ' + g.name; }),

@@ -1,5 +1,5 @@
 /* ============================================================
-   TAO 経営健全度診断 Ver.2.0 採点モジュール（仕様 TAO-BHA-2.0 r2）
+   TAO 経営健全度診断 Ver.2.0 採点モジュール（仕様 TAO-BHA-2.0 r3）
    ブラウザ（window.TAOCore）と Node（require）で共用する純粋関数。
    処理順：normalize → validate → score → flags → gaps → report
    採点・判定はすべてこのファイルで行い、画面とサーバーは結果を表示・利用するだけ。
@@ -11,8 +11,8 @@
 })(typeof self !== 'undefined' ? self : this, function (QUESTIONS) {
   'use strict';
 
-  const SPEC_VERSION = 'TAO-BHA-2.0 r2';
-  const APP_VERSION = '2.0.1';
+  const SPEC_VERSION = 'TAO-BHA-2.0 r3';
+  const APP_VERSION = '2.0.4';
 
   /* ---------------- 設問・基本情報の定義 ---------------- */
   const QMAP = {};
@@ -78,17 +78,23 @@
   };
   const THRESHOLDS = { high: 70, mid: 40, coverage: 0.75 };
 
+  // r3：A〜Dの横の名称（〇〇型）は廃止し、共通の見出し「健全度診断所見」の下に所見文を表示する。
+  const GRADE_HEADING = '健全度診断所見';
   const GRADES = {
-    A: { name: '経営基盤充実型', text: '回答からは、現在の経営を支える仕組みが比較的整っていると考えられます。今後は環境変化への適応についても確認してみましょう。' },
-    B: { name: '部分見直し型', text: '経営基盤は一定程度整っていますが、一部に確認・改善の余地があります。' },
-    C: { name: '構造確認型', text: '経営の継続や成長を制約している可能性のある領域が見つかりました。' },
-    D: { name: '基盤見直し型', text: '複数の経営領域に優先的に確認したい項目があります。それぞれの関連性や背景を確認することをおすすめします。' },
-    HOLD: { name: '情報確認型', text: '現時点では判断に必要な情報が不足しています。未把握の項目を確認することから始めましょう。' }
+    A: { label: 'A', text: '回答からは、現在の経営を支える仕組みが比較的整っていると考えられます。今後は環境変化への適応についても確認してみましょう。' },
+    B: { label: 'B', text: '経営基盤は一定程度整っていますが、一部に確認・改善の余地があります。' },
+    C: { label: 'C', text: '経営の継続や成長を支える仕組みについて、優先的に確認したい領域が見つかりました。' },
+    D: { label: 'D', text: '複数の経営領域に優先的に確認したい項目があります。それぞれの関連性や背景を確認することをおすすめします。' },
+    HOLD: { label: '判定保留', text: '現時点では判断に必要な情報が不足しています。未把握の項目を確認することから始めましょう。' }
   };
   const GRADE_NOTE = 'A〜Dは現在の経営基盤に関する参考分類であり、企業の優劣、財務健全性、将来の業績を判定するものではありません。';
 
+  // 位置：横軸＝現在の経営基盤（左が低・右が高）、縦軸＝未来適応力（下が低・上が高）
   const MATRIX = {
-    HH: { name: '自律成長準備型' }, LH: { name: '基盤整備型' }, HL: { name: '未来探索型' }, LL: { name: '構造確認型' }
+    LH: { name: '基盤整備型', pos: 'left-top', text: '未来への取り組みを支える経営基盤に確認・改善の余地があります。現在の取り組みを継続できる仕組みについて考えてみましょう。' },
+    HH: { name: '自律成長準備型', pos: 'right-top', text: '現在の経営基盤と未来への取り組みが比較的整っていると考えられます。新たな顧客価値の仮説を実際に検証してみましょう。' },
+    LL: { name: '構造確認型', pos: 'left-bottom', text: '現在の経営基盤と未来への適応準備の両面に、確認したい項目があります。まずは、自社が顧客に提供している価値と、その価値を生み出している経営の仕組みを整理してみましょう。' },
+    HL: { name: '未来探索型', pos: 'right-bottom', text: '現在の経営基盤を生かし、環境変化や新たな顧客価値について探索することをおすすめします。' }
   };
 
   /* ---------------- 自動分岐 ---------------- */
@@ -293,7 +299,7 @@
     const m = judged.length;
     const L = judged.filter(function (d) { return domains[d].level === 'low'; }).length;
     const M = judged.filter(function (d) { return domains[d].level === 'mid'; }).length;
-    const o = { m: m, L: L, M: M, holds: holds, applicable: applicable };
+    const o = { m: m, L: L, M: M, H: m - L - M, holds: holds, applicable: applicable, na: BASE_DOMAINS.filter(function (d) { return domains[d].status === 'na'; }) };
     if (holds.length > 0 || m === 0) { o.status = 'hold'; o.grade = 'HOLD'; return o; }
     o.status = 'judged';
     if (L * 2 >= m) o.grade = 'D';
@@ -562,81 +568,100 @@
     });
   }
 
-  /* ---------------- 強み候補の定型文（3点の回答が根拠） ---------------- */
-  const STRENGTH = {
-    Q1: ['直近の新規依頼について、複数の顧客から具体的な依頼理由を確認している', 'お客様が御社を選ぶ理由を、推測ではなく事実として把握しようとしている可能性があります。', '確認した理由に共通する言葉は何でしょうか。それは他社と比べた御社ならではの価値と言えるでしょうか。'],
-    Q2: ['最大顧客の売上比率が10%未満', '特定の顧客への集中リスクが小さい状態です（独自価値の優劣を示すものではありません）。', '多くのお客様から継続して選ばれている理由は何でしょうか。'],
-    Q3: ['選ばれた理由を複数の事例で確認し、仕事に反映している', 'お客様の声を仕事の改善につなげる循環がある可能性があります。', '反映した結果、お客様の反応や再依頼はどう変わったでしょうか。'],
-    Q4: ['通常と異なる依頼にも、担当者が提供価値を踏まえて説明した具体例が複数ある', '自社の提供価値が、社長以外にも共有されている可能性があります。', '担当者が説明に使っている言葉は、お客様自身の評価と一致しているでしょうか。'],
-    Q5: ['商品・案件・顧客別の粗利を定期的に把握し、受注等に反映している', '利益を意識した経営判断ができている可能性があります。', '粗利の高い仕事に共通する、御社独自の顧客価値や能力は何でしょうか。'],
-    Q6: ['コスト上昇時に価格・条件を見直した、または現行条件で採算を確認した', '提供している価値に見合った価格を維持・交渉できている可能性があります。', '条件を見直しても取引が続いた理由を、お客様はどう説明するでしょうか。'],
-    Q7: ['採算の悪い仕事はない（確認済み）、または目的・期限・上限を管理している', '受ける仕事を採算の観点から選べている可能性があります。', '採算以外の目的で続けている仕事は、その目的を果たしているでしょうか。'],
-    Q8: ['社長の現場労働を代替人件費に置き換えた試算でも、利益が十分残る', '事業そのものが、社長の無償の労働に頼らずに利益を生む構造である可能性があります。', 'その利益を生んでいる中心的な価値・能力は何でしょうか。'],
-    Q9: ['無償追加対応・やり直しの影響を把握し、採算内に収めている', '品質と採算の両方を管理できている可能性があります。', 'やり直しを防いでいる仕組みや能力は、他の業務にも活かせるでしょうか。'],
-    Q11: ['社長が30日間不在でも、重大な支障はない', '日常の業務が社長個人に頼りすぎていない可能性があります。', '30日を超える不在や繁忙期でも、同じことが言えるでしょうか。'],
-    Q12: ['主要業務の手順や品質基準を、必要な人が使い更新している', '自社の能力が仕組みとして残り、継承できる状態にある可能性があります。', '手順書に表しきれない判断やコツは、どこにあるでしょうか。'],
-    Q13: ['特定の人への集中がない、または代替・継承策を検証済み', '人に宿る能力を、会社の能力として継続できる備えがある可能性があります。', '継承した能力の中で、お客様に最も評価されているものは何でしょうか。'],
-    Q14: ['技能を身につける過程に、到達基準と実践・確認の仕組みがある', '時間のかかる技能も、計画的に育てる仕組みがある可能性があります。', 'その育成の仕組みは、新しい能力を身につける場面にも使えるでしょうか。'],
-    Q15: ['日常的な判断（値引き・クレーム対応・仕入・備品購入）は、社長確認なしで進む', '日常の判断が社員に任されている可能性があります。', '任せた判断の結果は、どのように振り返られているでしょうか。'],
-    Q16: ['受ける仕事・断る仕事の具体的な基準を使い、事例を振り返っている', '自社の価値に合う仕事を選ぶ判断軸がある可能性があります。', 'その基準は、御社が大切にしている顧客価値をどう表しているでしょうか。'],
-    Q17: ['社長不在で前例のない依頼にも、会社の基準で判断し、必要時に報告している', '判断の基準が社長以外にも共有されている可能性があります。', 'どのような基準で判断したのか、事例を振り返るとどんな共通点があるでしょうか。'],
-    Q18: ['直近1か月、通常の権限内の仕事が社長の判断待ちで止まったことはない', '日常の仕事が社長の判断を待たずに進んでいる可能性があります。', 'その分、社長の時間はどのような仕事に使えているでしょうか。'],
-    Q19: ['社員発の業務改善を実施し、効果を確認している', '現場から改善が生まれ、定着する土壌がある可能性があります。', '改善を生んだ社員は、何をきっかけに動いたのでしょうか。'],
-    Q20: ['社員が自分で決めてよい範囲が明確で、実際に判断した事例がある', '任せた権限が実際に機能している可能性があります。', 'その範囲を広げるとしたら、次はどの判断でしょうか。'],
-    Q21: ['社長不在時の主要機能を、一人または分担で代替できることを確認済み', '経営の継続性を支える体制がある可能性があります。', '代替を担う人は、判断の背景や理由まで共有できているでしょうか。'],
-    Q22: ['社員が会社の方針と自分の仕事の関係を説明でき、自発的な実践例がある', '方針が社員の行動につながっている可能性があります。', 'その実践は、お客様にどのような価値をもたらしたでしょうか。'],
-    Q23: ['月次の収支情報を翌月中に確認し、判断に活用している', '数字にもとづいて早めに判断できる状態にある可能性があります。', '月次の数字から、最近どのような判断をしたでしょうか。'],
-    Q24: ['6か月先の資金残高を、入出金予定で試算し更新している', '資金の動きを先回りして把握できている可能性があります。', 'その見通しは、投資や採用の判断にどう使われているでしょうか。'],
-    Q25: ['利益の確保に必要な売上・受注量を試算し、判断に活用している', '目標と実績の差を具体的に把握できている可能性があります。', '必要な売上を確保するうえで、最も頼りにしている顧客価値は何でしょうか。'],
-    Q26: ['借入の返済計画と資金予測を照合している', '借入を計画的に活用できている可能性があります。', '借入で生み出した成果は、計画どおりに表れているでしょうか。']
-  };
+  /* ---------------- 経営基盤のバランス（r3：機能的・情緒的経営基盤） ---------------- */
+  // 平均点は全体の傾向を示す参考値。基盤の評価は構成する各領域の状態で決める（平均で低い領域を相殺しない）。
+  const BALANCE = [
+    { id: 'functional', name: '機能的経営基盤', sub: '事業を成立させる基盤', domains: ['d1', 'd2', 'd6'] },
+    { id: 'emotional', name: '情緒的経営基盤', sub: '組織の自律性を支える基盤', domains: ['d3', 'd4', 'd5'] }
+  ];
+  const BALANCE_LEVELS = { full: { label: '基盤充実' }, mid: { label: '確認・改善の余地' }, low: { label: '優先確認' } };
+  const BALANCE_NOTE = '平均点は経営基盤の全体的な傾向を示す参考値です。基盤の評価は、構成する各領域の状態に基づいています。';
+  const EMOTIONAL_NOTE = '情緒的経営基盤の評価は、社員の感情、満足度、やりがいを直接測定したものではありません。';
 
-  function strengthsOf(A, domains) {
-    const cands = BASE_DOMAINS.map(function (d) { return domains[d]; })
-      .filter(function (d) { return d.status === 'judged' && d.score >= THRESHOLDS.high; })
-      .sort(function (a, b) { return b.score - a.score || a.id.localeCompare(b.id); });
-    let picked = cands.slice(0, 2);
-    if (cands.length > 2) { const second = cands[1].score; picked = cands.filter(function (d, i) { return i < 2 || d.score === second; }); }
-    const out = [];
-    picked.forEach(function (d) {
-      const tops = d.items.filter(function (it) { return it.status === 'scored' && it.points === 3 && STRENGTH[it.id]; });
-      if (!tops.length) return; // 3点の回答がない領域からは生成しない
-      out.push({
-        domain: d.id, score: d.score,
-        facts: tops.map(function (it) { return { id: it.id, text: STRENGTH[it.id][0] }; }),
-        meaning: tops.slice(0, 2).map(function (it) { return STRENGTH[it.id][1]; }),
-        further: tops.slice(0, 2).map(function (it) { return STRENGTH[it.id][2]; })
-      });
+  function balanceOf(domains, solo) {
+    const items = BALANCE.map(function (b) {
+      const ds = b.domains.map(function (d) { return domains[d]; });
+      const judged = ds.filter(function (d) { return d.status === 'judged'; });
+      const holdIds = ds.filter(function (d) { return d.status === 'hold'; }).map(function (d) { return d.id; });
+      const naIds = ds.filter(function (d) { return d.status === 'na'; }).map(function (d) { return d.id; });
+      const flagged = judged.filter(function (d) { return d.score < THRESHOLDS.high; }).map(function (d) { return { id: d.id, score: d.score, level: d.level }; });
+      const avg = judged.length ? Math.round(judged.reduce(function (s, d) { return s + d.score; }, 0) / judged.length) : null;
+      const r = { id: b.id, name: b.name, sub: b.sub, domains: b.domains, judgedCount: judged.length, total: b.domains.length, holdIds: holdIds, naIds: naIds, flagged: flagged, average: avg };
+      const anyLow = flagged.some(function (f) { return f.level === 'low'; });
+      if (b.id === 'emotional' && solo) { r.status = 'solo'; r.average = null; r.level = null; return r; } // 一人企業は総合スコアを出さない
+      if (holdIds.length) { r.status = 'hold'; r.level = null; return r; }                                // 判定保留の領域があれば基盤も保留
+      if (naIds.length) { r.status = 'partial'; r.level = anyLow ? 'low' : flagged.length ? 'mid' : null; return r; } // 3領域を評価できない場合は「基盤充実」にしない
+      r.status = 'judged';
+      r.level = anyLow ? 'low' : flagged.length ? 'mid' : 'full';
+      return r;
     });
-    return out;
+    const f = items[0], e = items[1];
+    let perspective;
+    if (solo) perspective = 'solo';
+    else if (f.status !== 'judged' || e.status !== 'judged') perspective = 'hold';
+    else perspective = (f.level === 'full' ? 'func_high' : 'func_low') + '_' + (e.level === 'full' ? 'emo_high' : 'emo_low');
+    return { items: items, perspective: perspective };
   }
 
-
-  /* ---------------- 未来への取り組みに見られる強み候補（r2・別枠1件） ---------------- */
-  // 6領域の参考分類・強み候補の順位には含めない。⑦が判定可能かつ70以上で、3点の回答がある場合に1件だけ表示する。
-  // 複数の3点回答があるときの選択順序（固定）：Q30 → Q29 → Q28 → Q27（顧客で確かめた段階に近い回答を優先）。
-  // 「回答から確認できたこと」には3点の回答をすべてこの順序で示し、「経営上の意味」「さらに確認したいこと」は先頭の1問から示す。
-  const FUTURE_STRENGTH_ORDER = ['Q30', 'Q29', 'Q28', 'Q27'];
-  const FUTURE_STRENGTH = {
-    Q30: ['検討した候補をお客様に試し、その反応を記録している', '新たな顧客価値を、小さく試して確かめながら育てる進め方ができている可能性があります。', '記録した反応から、続けるもの・見直すものを、どのように判断しているでしょうか。'],
-    Q29: ['お客様の課題と自社の能力を照らし合わせ、既存商品以外の活用候補を絞り込んでいる', '新たな顧客価値を、思いつきではなく根拠をもって探している可能性があります。', '絞り込んだ候補を、どのお客様に、どの順番で確かめるとよいでしょうか。'],
-    Q28: ['主力商品以外にも活用できる自社の能力を、具体的な顧客事例とともに説明できる', '自社の能力を、商品そのものではなく「お客様の課題を解決する力」としてとらえられている可能性があります。', 'その能力を必要としているお客様は、ほかにどこにいるでしょうか。'],
-    Q27: ['過去3年の顧客の要望・行動の変化を、複数の根拠で確認し、対応を検討している', '環境の変化を早めにとらえ、次の顧客価値を考える土台がある可能性があります。', '確認した変化のうち、御社の能力が最も活きるのはどれでしょうか。']
+  /* ---------------- 組織の自律性の確認（r3：社長依存と社員自律の並列表示） ---------------- */
+  // 社員自律は⑤人材自律力のスコアと評価をそのまま使う（社長依存の反転・逆数では算出しない）。
+  // r3最終調整：社員の自律を「社長の判断を必要としない状態」だけでとらえず、仕事の目的の理解／自分の仕事が顧客の何に役立つかの理解／
+  // 顧客のために自ら考え判断できるか／仕事に意味ややりがいを感じているか、の視点を必要に応じて含める（いずれも断定しない）。
+  const AUTONOMY_TEXT = {
+    low: {
+      high: '社長への依存傾向は低く、社員の自律を支える経営基盤も整っていると考えられます。社員は、自分の仕事がお客様の何に役立っているかを理解したうえで判断しているでしょうか。その判断の背景にある考え方は社員の間で共有され、仕事に意味ややりがいを感じることにつながっているでしょうか。',
+      mid: '社長への依存傾向は低いものの、社員の自律を支える経営基盤には確認・改善の余地があります。社員は、決められた仕事を遂行するだけでなく、仕事の目的を理解し、顧客のために自ら考え、判断することができているでしょうか。',
+      low: '社長への依存傾向は低いものの、社員の自律を支える経営基盤には優先して確認したい点があります。社長の判断を待たずに仕事が進んでいることと、社員が自律的に仕事をしていることは、同じとは限りません。決められた仕事を決められたとおりに進めることと、仕事の目的や自分の仕事がお客様の何に役立っているかを理解し、お客様のために自ら考えて判断することには違いがあります。日々の仕事は、手順や慣習によって進んでいるのでしょうか。それとも、社員が仕事の目的を理解したうえで判断しているのでしょうか。'
+    },
+    mid: {
+      high: '社員の自律を支える経営基盤は整っていると考えられる一方で、社長への依存傾向も一部に見られます。社員が仕事の目的を理解し、お客様のために判断できる力と、実際に社長に判断が集まっている場面との間には、どのような違いがあるでしょうか。社員に任せきれていない判断には、どのような理由があるでしょうか。',
+      mid: '社長への依存傾向が一部に見られ、社員の自律を支える経営基盤にも確認・改善の余地があります。社長が判断を担っている場面と、社員が自ら判断できている場面を分けてみると、何が見えてくるでしょうか。社員は、自分の仕事がお客様の何に役立っているかを知ったうえで仕事をしているでしょうか。',
+      low: '社長への依存傾向が一部に見られ、社員の自律を支える経営基盤には優先して確認したい点があります。社長が判断を担い続けていることと、社員が判断する機会が少ないことは、互いに影響し合っている可能性があります。社員が仕事の目的を理解し、お客様のために自ら判断できる場面を増やすには、何から確かめるとよいでしょうか。'
+    },
+    high: {
+      high: '社員の自律を支える経営基盤は整っていると考えられる一方で、社長への依存傾向が高く見られます。社長に集まっている判断の中には、高度な専門性が必要で社長が担う必要のある判断と、社員に任せられる判断が混ざっている可能性があります。その二つを分けてみると、社員の力はどの場面で生かせるでしょうか。社長に判断が集まる理由は、社員の側にあるのでしょうか。それとも、仕組みや習慣の側にあるのでしょうか。',
+      mid: '社長への依存傾向が高く、社員の自律を支える経営基盤にも確認・改善の余地があります。現在の成果は、社長個人の判断や働きにどの程度支えられているでしょうか。専門性から社長が判断する必要のあることと、社員に任せられることを分けたうえで、社員が仕事の目的を理解し、自ら判断できる範囲はどこまでかを確かめてみましょう。',
+      low: '社長への依存傾向が高く、社員の自律を支える経営基盤にも優先して確認したい点があります。現在の成果を、社長が不在でも組織として再現できるでしょうか。社員が自分の仕事がお客様にどのような価値を提供しているかを知り、自ら考えて判断し、仕事に意味を感じられているかを、具体的な場面で確かめてみてはいかがでしょうか。'
+    }
   };
-  const FUTURE_STRENGTH_NOTE = '現在の経営基盤の判定とは別に、未来への取り組みとして見られる強みの候補です。経営基盤の評価にかかわらず、新たな顧客価値を生み出す手がかりになり得ます。';
-  function futureStrengthOf(future) {
-    if (!future || !future.done || future.status !== 'judged' || future.score < THRESHOLDS.high) return null;
-    const tops = FUTURE_STRENGTH_ORDER.filter(function (id) {
-      return future.items.some(function (it) { return it.id === id && it.status === 'scored' && it.points === 3; });
-    });
-    if (!tops.length) return null;
-    const lead = tops[0];
+  const AUTONOMY_NOTE = '社員自律の確認は、⑤人材自律力の回答にもとづく表示です。社長依存の高低から算出したものではなく、社員の意識や感情を直接測定したものでもありません。';
+
+  function autonomyOf(A, domains, dependency) {
+    const d5 = domains.d5;
+    const staff = {
+      status: d5.status, score: d5.status === 'judged' ? d5.score : null, level: d5.level || null,
+      refScore: d5.status === 'hold' ? (d5.refScore === undefined ? null : d5.refScore) : null,
+      n: d5.n, k: d5.k, unknown: d5.unknown,
+      reason: d5.status === 'na' ? '社長おひとりの会社のため、社員自律の確認は対象外です。' : d5.status === 'hold' ? '「分からない」の回答が多いため、判定を保留しています。' : null,
+      evidence: DMAP.d5.qs.map(function (id) { return { id: id, question: QMAP[id].question, answer: answerLabel(A, id), code: A[id] }; })
+    };
+    const comparison = dependency.status === 'judged' && d5.status === 'judged' ? { dep: dependency.level, staff: d5.level, text: AUTONOMY_TEXT[dependency.level][d5.level] } : null;
+    return { dependency: dependency, staff: staff, comparison: comparison, note: AUTONOMY_NOTE };
+  }
+
+  /* ---------------- 関連する無料診断（r3：固定ルール） ---------------- */
+  // 判定不能・対象外は該当として扱わない。URLの有無は画面側（/api/config）で判断する。
+  function relatedOf(A, domains, dependency, gaps) {
+    const emoLow = ['d3', 'd4', 'd5'].some(function (d) { return domains[d].status === 'judged' && domains[d].score < THRESHOLDS.high; });
+    const depMidHigh = dependency.status === 'judged' && (dependency.level === 'mid' || dependency.level === 'high');
+    const d1 = domains.d1;
+    const firedIds = gaps.fired.map(function (g) { return g.id; });
     return {
-      domain: 'd7', score: future.score, lead: lead, note: FUTURE_STRENGTH_NOTE,
-      facts: tops.map(function (id) { return { id: id, text: FUTURE_STRENGTH[id][0] }; }),
-      meaning: [FUTURE_STRENGTH[lead][1]], further: [FUTURE_STRENGTH[lead][2]]
+      stress: A.B3 !== 'A' && (emoLow || depMidHigh),
+      aiMatching: (d1.status === 'judged' && d1.score < THRESHOLDS.high) || ['G2', 'G11', 'G12'].some(function (id) { return firedIds.indexOf(id) >= 0; })
     };
   }
+
+  /* ---------------- 経営基盤 × 未来適応力 の参考マトリクス ---------------- */
+  function matrixOf(overall, future) {
+    if (!future.done) return { status: 'not_done', label: '未診断', text: '未来適応力の4問に回答していないため、参考分類は表示していません。' };
+    if (overall.status !== 'judged' || future.status !== 'judged') return { status: 'hold', label: '判定保留', text: '経営基盤または未来適応力に判定保留があるため、参考分類は判定を保留しています。' };
+    const bh = overall.grade === 'A'; // 既存仕様：判定対象の全領域が70点以上
+    const fh = future.score >= THRESHOLDS.high;
+    const key = (bh ? 'H' : 'L') + (fh ? 'H' : 'L');
+    return { status: 'judged', key: key, name: MATRIX[key].name, text: MATRIX[key].text, baseHigh: bh, futureHigh: fh };
+  }
+  const MATRIX_NOTE = 'このマトリクスでの経営基盤の「高」は、判定の対象となる全領域（社長おひとりの会社では⑤を除く5領域）がすべて70点以上の場合です。未来適応力の「高」は70点以上の場合です。「低」はその条件を満たさないことを意味し、名称は能力を確定するものではありません。';
 
   /* ---------------- 領域ごとの確認の定型文（次の行動） ---------------- */
   const DOMAIN_NEXT = {
@@ -692,12 +717,13 @@
     if (A.B11 === 'D') addDomain('d6', '「資金」に関心があるとの回答です。' + (ctx.domains.d6.status !== 'na' ? '（' + domainLine(ctx.domains.d6) + '）' : ''), 'interest');
     // 優先度の高いギャップ（上位3件）
     ctx.gaps.top.forEach(function (g) {
-      items.push({ kind: 'gap', basis: g.id, title: g.name, confirmed: g.reading, ask: g.ask, check: g.check });
+      // r3：確認ポイントと同じ文章を繰り返さない（問いと確認事項を中心に）
+      items.push({ kind: 'gap', basis: g.id, title: g.name, confirmed: null, ref: '「回答から見えた確認ポイント」の' + g.name, ask: g.ask, check: g.check });
     });
     // 低領域
     BASE_DOMAINS.map(function (d) { return ctx.domains[d]; })
       .filter(function (d) { return d.status === 'judged' && d.level === 'low'; })
-      .forEach(function (d) { addDomain(d.id, domainLine(d) + 'との判定です。', 'low'); });
+      .forEach(function (d) { addDomain(d.id, domainLine(d) + 'との判定です。', 'low'); items[items.length - 1].confirmed = null; items[items.length - 1].ref = '「優先確認の領域」の' + DMAP[d.id].no + DMAP[d.id].name; });
     // 該当するギャップがない場合：未把握・未来・関心
     if (!ctx.gaps.fired.length) {
       if (ctx.unknowns.length) {
@@ -728,13 +754,7 @@
     const overall = overallOf(domains);
     const future = A.FUT === 'answer' ? Object.assign({ done: true }, scoreDomain(A, 'd7')) : { id: 'd7', done: false, status: 'not_done' };
     domains.d7 = future;
-    let matrix = null;
-    if (overall.status === 'judged' && future.done && future.status === 'judged') {
-      const bh = overall.grade === 'A'; // 全対象領域70以上
-      const fh = future.score >= THRESHOLDS.high;
-      const key = (bh ? 'H' : 'L') + (fh ? 'H' : 'L');
-      matrix = { key: key, name: MATRIX[key].name, baseHigh: bh, futureHigh: fh };
-    }
+    const matrix = matrixOf(overall, future);
     const ctx = { domains: domains };
     const all = GAPS.map(function (g) {
       const state = g.f(A, ctx);
@@ -763,9 +783,10 @@
     const holdDomains = BASE_DOMAINS.filter(function (d) { return domains[d].status === 'hold'; });
     const full = {
       specVersion: SPEC_VERSION, appVersion: APP_VERSION, valid: errors.length === 0, errors: errors,
-      domains: domains, overall: overall, grade: GRADES[overall.grade], future: future, matrix: matrix,
+      domains: domains, overall: overall, grade: GRADES[overall.grade], gradeHeading: GRADE_HEADING, future: future, matrix: matrix,
       dependency: dependency, expertise: expertiseOf(A), time: timeOf(A), gaps: gaps,
-      strengths: strengthsOf(A, domains), futureStrength: futureStrengthOf(future), lowDomains: lowDomains, holdDomains: holdDomains,
+      lowDomains: lowDomains, holdDomains: holdDomains, balance: balanceOf(domains, A.B3 === 'A'),
+      autonomy: autonomyOf(A, domains, dependency), related: relatedOf(A, domains, dependency, gaps),
       unknowns: unknowns, interest: interest, finance: financeOf(A, domains), counts: counts, solo: A.B3 === 'A'
     };
     full.nextActions = nextActionsOf(A, { domains: domains, gaps: gaps, unknowns: unknowns, future: future });
@@ -773,36 +794,49 @@
   }
 
   /* ---------------- AI所見に送る構造化データ（許可リストのみ） ---------------- */
-  // 会社名・連絡先・自由記述・個人識別情報は含めない。回答コード・業種・規模・計算済み結果のみ。
+  // 会社名・連絡先・自由記述・個人識別情報は含めない。業種・規模・計算済み結果・回答の選択肢の文言のみ。
+  // r3：本文に内部記号が出ないよう、設問番号・回答コード・ギャップ番号は渡さない（根拠の照合はサーバー側の固定ルールで行う）。
   function buildAIInput(A, R) {
-    const answers = {};
-    ['B2', 'B3', 'B4', 'B8', 'B9', 'B10', 'B11', 'B12', 'B13', 'B14', 'T1', 'FUT'].forEach(function (id) { if (A[id] !== undefined) answers[id] = A[id]; });
-    QUESTIONS.forEach(function (q) { if (A[q.id] !== undefined) answers[q.id] = A[q.id]; });
-    if (A.T2) answers.T2 = A.T2;
-    if (isInt(A.T3)) answers.T3 = A.T3;
-    const dom = {};
-    DOMAINS.forEach(function (d) {
-      const x = R.domains[d.id];
-      dom[d.id] = { name: d.name, status: x.status, score: x.status === 'judged' ? x.score : null, refScore: x.status === 'hold' ? (x.refScore === undefined ? null : x.refScore) : null, level: x.level ? LEVELS[x.level].label : null, applicable: x.n === undefined ? null : x.n, numeric: x.k === undefined ? null : x.k, unknown: x.unknown === undefined ? null : x.unknown };
+    const lvl = function (x) { return x && x.level ? LEVELS[x.level].label : null; };
+    const domainInfo = function (id) {
+      const x = R.domains[id];
+      return { name: DMAP[id].name, status: { judged: '判定済み', hold: '判定保留', na: '対象外', not_done: '未実施' }[x.status], score: x.status === 'judged' ? x.score : null, level: lvl(x), unknownAnswers: x.unknown === undefined ? null : x.unknown };
+    };
+    const answersByDomain = DOMAINS.filter(function (d) { return !d.future || R.future.done; }).map(function (d) {
+      return { domain: d.name, answers: d.qs.filter(function (id) { return A[id] !== undefined; }).map(function (id) { return { question: QMAP[id].question, answer: answerLabel(A, id) }; }) };
     });
+    const perspectiveText = {
+      func_high_emo_low: '機能的経営基盤は基盤充実、情緒的経営基盤に確認・改善の余地または優先確認',
+      func_low_emo_high: '機能的経営基盤に確認・改善の余地または優先確認、情緒的経営基盤は基盤充実',
+      func_low_emo_low: '両方の経営基盤に確認・改善の余地または優先確認',
+      func_high_emo_high: '両方の経営基盤が基盤充実',
+      hold: '判定保留・対象外があるため二つの基盤を比較しない',
+      solo: '社長おひとりの会社（社員に関する設問は対象外）。二つの基盤を比較しない'
+    }[R.balance.perspective];
+    const A_ = R.autonomy;
     return {
       spec: SPEC_VERSION,
-      questions: QUESTIONS.map(function (q) { return { id: q.id, domain: 'd' + q.domain, text: q.question }; }),
-      answerLabels: Object.keys(answers).filter(function (k) { return /^Q\d+$/.test(k) || BMAP[k] || k === 'T1'; }).reduce(function (o, k) { o[k] = answerLabel(A, k); return o; }, {}),
-      answers: answers,
-      result: {
-        domains: dom,
-        referenceClass: { status: R.overall.status, code: R.overall.grade, name: R.grade.name },
-        futureMatrix: R.matrix ? R.matrix.name : null,
-        dependency: { status: R.dependency.status, level: R.dependency.level, hits: R.dependency.hits, determinable: R.dependency.determinable, flags: R.dependency.flags.map(function (f) { return { id: f.id, state: f.state, text: f.t }; }) },
-        expertise: R.expertise.show ? R.expertise.code : null,
-        time: { hoursMid: R.time.hours, keieiPct: R.time.keieiPct, targetPct: R.time.targetPct, currentHours: R.time.currentHours === undefined ? null : Number(fmt1(R.time.currentHours)), shortage: R.time.shortage === undefined ? null : Number(fmt1(R.time.shortage)) },
-        gaps: R.gaps.fired.map(function (g) { return { id: g.id, name: g.name, evidence: g.evidence.map(function (e) { return e.text; }) }; }),
-        strengths: R.strengths.map(function (s) { return { domain: s.domain, evidence: s.facts.map(function (f) { return f.id; }) }; }),
-        futureStrength: R.futureStrength ? { evidence: R.futureStrength.facts.map(function (f) { return f.id; }) } : null,
-        unknowns: R.unknowns.map(function (u) { return u.id; }),
-        interest: R.interest ? R.interest.label : null
-      }
+      company: { industry: A.B2, peopleBesidesPresident: answerLabel(A, 'B3'), solo: R.solo, yearsSinceFounding: A.B4 ? answerLabel(A, 'B4') : null,
+        salesTrend3y: answerLabel(A, 'B8'), profitTrend3y: answerLabel(A, 'B9'), borrowing: answerLabel(A, 'B10'), mainInterest: R.interest ? R.interest.label : null },
+      perspective: { key: R.balance.perspective, description: perspectiveText },
+      balance: R.balance.items.map(function (b) {
+        return { name: b.name, role: b.sub, evaluation: b.level ? BALANCE_LEVELS[b.level].label : { hold: '判定保留', solo: '一人企業のため総合評価なし', partial: '一部対象外' }[b.status] || null,
+          averageForReference: b.status === 'solo' ? null : b.average, evaluatedDomains: b.judgedCount + '/' + b.total,
+          domains: b.domains.map(domainInfo), domainsBelow70: b.flagged.map(function (f) { return DMAP[f.id].name + '（' + f.score + '点・' + LEVELS[f.level].label + '）'; }) };
+      }),
+      referenceClass: R.overall.status === 'judged' ? R.overall.grade : '判定保留',
+      future: { status: { judged: '判定済み', hold: '判定保留', not_done: '未実施' }[R.future.status] || R.future.status, score: R.future.status === 'judged' ? R.future.score : null, level: lvl(R.future), matrix: R.matrix.status === 'judged' ? R.matrix.name : R.matrix.label },
+      organizationalAutonomy: {
+        presidentDependency: A_.dependency.status === 'judged' ? { low: '低', mid: '中', high: '高' }[A_.dependency.level] : '判定保留',
+        dependencyIndicators: A_.dependency.flags.filter(function (f) { return f.state === 'hit'; }).map(function (f) { return f.t; }),
+        staffAutonomyFoundation: A_.staff.status === 'judged' ? lvl(R.domains.d5) : A_.staff.status === 'na' ? '対象外（社員なし）' : '判定保留',
+        note: '社員自律は人材自律力の回答にもとづく。社長依存から算出したものではない。社員の意識は測定していない。'
+      },
+      expertise: R.expertise.show ? R.expertise.text : null,
+      presidentTime: { weeklyHoursMid: R.time.hours, managementPct: R.time.keieiPct, desiredManagementPct: R.time.targetPct },
+      observations: R.gaps.fired.map(function (g) { return { name: g.name, observed: g.reading, hypothesis: g.hypo }; }),
+      unknownTopics: R.unknowns.map(function (u) { return u.text; }),
+      answersByDomain: answersByDomain
     };
   }
 
@@ -815,8 +849,9 @@
   return {
     SPEC_VERSION: SPEC_VERSION, APP_VERSION: APP_VERSION, QUESTIONS: QUESTIONS, QMAP: QMAP, DOMAINS: DOMAINS, DMAP: DMAP,
     BASE_DOMAINS: BASE_DOMAINS, FUTURE_QS: FUTURE_QS, BASIC: BASIC, BMAP: BMAP, INDUSTRIES: INDUSTRIES, HOURS: HOURS, TIME_KEYS: TIME_KEYS,
-    INTEREST: INTEREST, LEVELS: LEVELS, THRESHOLDS: THRESHOLDS, GRADES: GRADES, GRADE_NOTE: GRADE_NOTE, MATRIX: MATRIX,
-    GAPS: GAPS, GAP_HYPO: GAP_HYPO, FLAGS: FLAGS, STRENGTH: STRENGTH, FUTURE_STRENGTH: FUTURE_STRENGTH, FUTURE_STRENGTH_ORDER: FUTURE_STRENGTH_ORDER, WEEKS_PER_YEAR: WEEKS_PER_YEAR, U_LABEL: U_LABEL, AUTO_IDS: AUTO_IDS,
+    INTEREST: INTEREST, LEVELS: LEVELS, THRESHOLDS: THRESHOLDS, GRADES: GRADES, GRADE_HEADING: GRADE_HEADING, GRADE_NOTE: GRADE_NOTE, MATRIX: MATRIX, MATRIX_NOTE: MATRIX_NOTE,
+    BALANCE: BALANCE, BALANCE_LEVELS: BALANCE_LEVELS, BALANCE_NOTE: BALANCE_NOTE, EMOTIONAL_NOTE: EMOTIONAL_NOTE, AUTONOMY_TEXT: AUTONOMY_TEXT,
+    GAPS: GAPS, GAP_HYPO: GAP_HYPO, FLAGS: FLAGS, WEEKS_PER_YEAR: WEEKS_PER_YEAR, U_LABEL: U_LABEL, AUTO_IDS: AUTO_IDS,
     autoTargets: autoTargets, applyAuto: applyAuto, isVisible: isVisible, isAutoTarget: isAutoTarget, optionsFor: optionsFor,
     normalize: normalize, validate: validate, checkQuestion: checkQuestion,
     roundScore: roundScore, levelOf: levelOf, scoreItem: scoreItem, scoreDomain: scoreDomain, overallOf: overallOf,

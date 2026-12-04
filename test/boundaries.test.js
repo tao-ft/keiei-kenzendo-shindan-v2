@@ -67,8 +67,8 @@ test('T15 総合：L/m=0.5ちょうどはD、未満でL≥1はC、L=0かつM≥1
 });
 
 test('T15 マトリックスは全対象基盤領域と未来が判定可能な場合のみ', () => {
-  assert.equal(rep({ FUT: 'answer', Q1: 'U', Q2: 'U' }).matrix, null);
-  assert.equal(rep({ FUT: 'answer', Q27: 'U', Q28: 'U' }).matrix, null);
+  assert.equal(rep({ FUT: 'answer', Q1: 'U', Q2: 'U' }).matrix.status, 'hold');
+  assert.equal(rep({ FUT: 'answer', Q27: 'U', Q28: 'U' }).matrix.status, 'hold');
   assert.equal(rep({ FUT: 'answer', Q1: 'B', Q2: 'B', Q3: 'B', Q4: 'B' }).matrix.name, '基盤整備型');
   assert.equal(rep({ FUT: 'answer', Q27: 'D', Q28: 'D' }).matrix.name, '未来探索型');
   // Q30=N（Q29=D）は分母から除外し、Q29の0点は残る

@@ -119,6 +119,32 @@ select,input[type=text],input[type=email],input[type=tel],input[type=number],tex
 .next label{display:grid;gap:4px;font-size:14px;margin-bottom:10px}
 .req{color:#F2C98A;font-size:12px;margin-left:4px}
 .ts{margin:10px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.two > .card{margin:0}
+.card h4 small{display:block;font-family:var(--sans);font-weight:400;font-size:12px;color:var(--sub)}
+.counts{font-size:14px;margin:10px 0 0}
+.subh{font-size:16px;margin:18px 0 8px}
+.balrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+.balrow .avg{font-size:14px}.balrow .avg b{font-family:var(--serif);font-size:24px}
+.balrow .avg small{font-size:11px;color:var(--sub)}
+.b-ref{background:var(--navy)}
+.mx{max-width:520px;margin:16px 0 12px}
+.mx-ytitle{font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.mx-body{display:grid;grid-template-columns:1.6em 1fr;gap:6px}
+.mx-ylab{display:flex;flex-direction:column;justify-content:space-around;align-items:center;font-size:13px;font-weight:700;color:var(--sub)}
+.mx-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
+.mx-cell{min-height:78px;border:1px solid var(--line);border-radius:6px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;color:var(--sub)}
+.mx-cell .mx-name{font-family:var(--serif);font-size:15px}
+.mx-cell.on{border:3px solid var(--teal);background:var(--teal-soft);color:var(--navy)}
+.mx-cell.on .mx-name{font-weight:700;font-size:16px}
+.mx-badge{display:inline-block;background:var(--navy);color:#fff;font-size:11px;font-weight:700;border-radius:3px;padding:1px 6px;margin-bottom:4px}
+.mx-xlab{display:grid;grid-template-columns:1.6em 1fr 1fr 1fr;font-size:13px;font-weight:700;color:var(--sub);margin-top:4px}
+.mx-xlab span:nth-child(1){grid-column:2;text-align:left}
+.mx-xlab span:nth-child(2){grid-column:3;text-align:center}
+.mx-xlab span:nth-child(3){grid-column:4;text-align:right}
+.mx-desc{margin-top:6px}
+.lead-q{font-family:var(--serif);font-weight:700;margin:2px 0 4px}
+#related .card h4 a{color:var(--teal)}
 body.pdfmode .wrap{width:760px;max-width:760px}
 body.pdfmode .noprint{display:none!important}
 @media (max-width:560px){
@@ -131,6 +157,7 @@ body.pdfmode .noprint{display:none!important}
   .arow .desc{grid-column:1 / 3;grid-row:2}
   .grade{grid-template-columns:1fr}
   .flags li{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -154,6 +181,7 @@ let CONFIG = { aiEnabled: false, applyEnabled: false };
 let AI = { key: null, text: '', status: 'none', reqKey: null, ctl: null };
 let APPLY = { id: null, key: null, state: 'idle' };
 let showErrors = false;
+let lastR = null;
 
 function clone(x){ return JSON.parse(JSON.stringify(x)); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -431,6 +459,62 @@ function gapCard(g, expanded){
     + (expanded ? `<span class="lbl">考えてみたい問い</span><p>${esc(g.ask)}</p>` : '')
     + `<span class="lbl">次に確認したいこと</span><p>${esc(g.check)}</p></div>`;
 }
+const AI_NOTE = '本所見は回答に基づく仮説です。実際の経営課題の原因や社員の意識、将来の業績を確定するものではありません。';
+const AI_ERROR = 'AI所見を正常に作成できませんでした。診断結果や評価には影響ありません。必要に応じて、改めてAI所見の作成をお試しください。';
+function balanceCard(b){
+  const dn = d => C.DMAP[d].no + C.DMAP[d].name;
+  let body = '';
+  if(b.status === 'solo'){
+    body = `<p class="small">社長おひとりの会社のため、総合スコアは表示しません。</p><ul class="small">${b.domains.map(d => `<li>${esc(C.domainLine(lastR.domains[d]))}</li>`).join('')}</ul>`;
+    return `<div class="card bal"><h4>${esc(b.name)}<small>${esc(b.sub)}</small></h4>${body}</div>`;
+  }
+  const tagCls = b.level === 'full' ? 't-high' : b.level === 'mid' ? 't-mid' : b.level === 'low' ? 't-low' : 't-gray';
+  const tag = b.level ? C.BALANCE_LEVELS[b.level].label : b.status === 'hold' ? '判定保留' : '評価なし';
+  body += `<div class="balrow"><span class="avg">${b.average != null ? `平均 <b>${b.average}</b>点` : '平均 —'}<small>（参考値）</small></span><span class="tag ${tagCls}">${esc(tag)}</span></div>`;
+  body += b.average != null ? `<div class="bar" role="img" aria-label="平均${b.average}点（参考値）"><i class="b-ref" style="width:${b.average}%"></i></div>` : `<div class="bar hatch" role="img" aria-label="平均なし"></div>`;
+  body += `<p class="small muted">評価した領域：${b.judgedCount} / ${b.total}${b.holdIds.length ? `（判定保留：${b.holdIds.map(dn).join('・')}）` : ''}${b.naIds.length ? `（対象外：${b.naIds.map(dn).join('・')}）` : ''}</p>`;
+  if(b.flagged.length) body += `<p class="small"><b>70点未満の領域：</b>${b.flagged.map(f => `${dn(f.id)} ${f.score}点（${C.LEVELS[f.level].label}）`).join('、')}</p>`;
+  if(b.status === 'judged' && b.average >= 70 && b.level !== 'full') body += `<p class="small">平均点は70点以上ですが、70点未満の領域があるため「${esc(tag)}」としています。</p>`;
+  if(b.status === 'judged' && b.average < 70 && b.level === 'mid') body += `<p class="small">40点未満の領域はありませんが、70点未満の領域があるため「${esc(tag)}」としています。</p>`;
+  if(b.status === 'hold') body += `<p class="small">判定保留の領域があるため、基盤全体の評価も保留しています。平均は評価できた領域だけの参考値です。</p>`;
+  return `<div class="card bal"><h4>${esc(b.name)}<small>${esc(b.sub)}（${b.domains.map(d => C.DMAP[d].no).join('')}）</small></h4>${body}</div>`;
+}
+function matrixHtml(M){
+  const cell = (key, extra) => {
+    const on = M.status === 'judged' && M.key === key;
+    return `<div class="mx-cell ${extra}${on ? ' on' : ''}"${on ? ' aria-current="true"' : ''}>${on ? '<span class="mx-badge">今回の結果</span>' : ''}<span class="mx-name">${esc(C.MATRIX[key].name)}</span></div>`;
+  };
+  let h = `<div class="mx" role="group" aria-label="経営基盤×未来適応力の参考マトリクス（横軸：現在の経営基盤 左が低・右が高、縦軸：未来適応力 下が低・上が高）"><div class="mx-ytitle">↑ 未来適応力</div><div class="mx-body"><div class="mx-ylab"><span>高</span><span>低</span></div>`;
+  h += `<div class="mx-grid">${cell('LH','tl')}${cell('HH','tr')}${cell('LL','bl')}${cell('HL','br')}</div></div>`;
+  h += `<div class="mx-xlab"><span>低</span><span>現在の経営基盤 →</span><span>高</span></div></div>`;
+  if(M.status === 'judged') h += `<div class="card teal mx-desc"><p class="small muted">今回の結果</p><h4>${esc(M.name)}</h4><p>${esc(M.text)}</p></div>`;
+  else h += `<div class="card mx-desc"><h4>${esc(M.label)}</h4><p>${esc(M.text)}</p></div>`;
+  return h;
+}
+function dependencyCard(Dp, solo){
+  let h = `<div class="card"><h4>社長依存の確認</h4>`;
+  h += Dp.status === 'judged' ? `<p><span class="big">${{ low:'低', mid:'中', high:'高' }[Dp.level]}</span></p><p class="small muted">判定できた${Dp.determinable}項目のうち${Dp.hits}項目が該当（未把握${Dp.unknown}・対象外${Dp.na}）</p>`
+    : `<p><span class="big" style="font-size:22px">判定保留</span></p><p class="small muted">判定できた項目が少ないため（該当${Dp.hits}／判定可能${Dp.determinable}、未把握${Dp.unknown}・対象外${Dp.na}）</p>`;
+  h += `<ul class="flags">${Dp.flags.map(f => `<li><span class="st st-${f.state}">${stateLabel(f.state)}</span><span>${esc(f.t)}</span></li>`).join('')}</ul>`;
+  if(solo) h += `<p class="note">社長おひとりの会社のため、社員に関する項目は対象外です。</p>`;
+  return h + `</div>`;
+}
+function staffCard(S){
+  let h = `<div class="card"><h4>社員自律の確認<small>⑤人材自律力にもとづく</small></h4>`;
+  if(S.status === 'judged') h += `<p><span class="big">${S.score}</span>点　<span class="tag t-${S.level}" style="display:inline-block">${C.LEVELS[S.level].label}</span></p><div class="bar" role="img" aria-label="${S.score}点"><i class="b-${S.level}" style="width:${S.score}%"></i></div><p class="small muted">根拠${S.k}問（未把握${S.unknown}問）</p>`;
+  else if(S.status === 'hold') h += `<p><span class="big" style="font-size:22px">判定保留</span></p><p class="small muted">${esc(S.reason)}${S.refScore != null ? `（参考値${S.refScore}点・判定には使いません）` : ''}</p>`;
+  else h += `<p><span class="big" style="font-size:22px">対象外</span></p><p class="small muted">${esc(S.reason)}</p>`;
+  if(S.status !== 'na') h += `<span class="lbl">根拠となった設問と回答</span><ul class="small">${S.evidence.map(e => `<li>問${e.id.slice(1)} ${esc(e.question)}：<b>${esc(e.answer)}</b></li>`).join('')}</ul>`;
+  return h + `</div>`;
+}
+function relatedHtml(rel){
+  const urls = CONFIG.relatedUrls || {};
+  const items = [];
+  if(rel.stress && urls.stress) items.push({ name: '経営者の隠れストレス診断', url: urls.stress, lead: 'なぜ、いつまでも自分がやらなければならないのか？', text: '社員への指示や確認、手直し、調整など、日常の当たり前になっている出来事から、組織の自律性を妨げている可能性のある要因に気づくための診断です。' });
+  if(rel.aiMatching && urls.aiMatching) items.push({ name: 'AIマッチング診断', url: urls.aiMatching, lead: '御社ならではの価値は、正しく伝わっているでしょうか？', text: '公開されている企業情報をもとに、自社の強みや思想、顧客に提供する価値がAIにどのように理解されるかを確認する診断です。' });
+  if(!items.length) return '';
+  return `<section class="sec pdfblock" id="related"><h3>自社の経営について、もう少し深く考えてみませんか？</h3><p>今回の診断結果について気になることがあれば、別の視点から自社の経営を確認することができます。</p>${items.map(x => `<div class="card"><h4><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></h4><p class="lead-q">${esc(x.lead)}</p><p class="small">${esc(x.text)}</p></div>`).join('')}<p class="note">いずれも任意の無料診断です。今回の結果の原因を確定するものではありません。</p></section>`;
+}
 function stateLabel(s){ return { hit:'該当', no:'非該当', unknown:'未把握', na:'対象外' }[s]; }
 
 function renderResult(app){
@@ -440,50 +524,35 @@ function renderResult(app){
     const S = steps(); const i = S.findIndex(s => s.ids && s.ids.some(id => errs.some(e => e.id === id)));
     if(i > 0){ step = i; showErrors = true; render(); return; }
   }
-  const R = C.report(A);
+  const R = C.report(A); lastR = R;
   const key = C.stableKey(A);
   if(AI.key !== key){ if(AI.ctl) AI.ctl.abort(); AI = { key: key, text: '', status: 'none', reqKey: null, ctl: null }; } // 回答が変わったらAI所見を破棄
   if(APPLY.key !== key){ APPLY = { id: null, key: key, state: 'idle' }; }
   const today = new Date().toLocaleDateString('ja-JP');
   const g = R.overall.grade;
+  const O = R.overall;
+  const dn = d => C.DMAP[d].no + C.DMAP[d].name;
   let h = `<div id="report">`;
   h += `<header class="rhead pdfblock"><div class="brand">TAO 企業DNA経営システム　無料初診</div><div class="small muted">${company ? esc(company) + '　' : ''}診断日 ${today}　仕様 ${esc(R.specVersion)}</div><h1 style="font-size:clamp(24px,5vw,32px);margin-top:6px">経営健全度診断　結果</h1></header>`;
-  // 冒頭：関心・参考分類・回答範囲・免責
-  h += `<section class="pdfblock"><p style="margin-top:12px">${R.interest ? `いま最も関心のあること：<b>${esc(R.interest.label)}</b>${R.interest.domains.length ? `（関連する領域：${R.interest.domains.map(d => C.DMAP[d].no + C.DMAP[d].name).join('・')}）` : ''}` : ''}</p>`;
-  h += `<div class="grade"><div class="letter ${g === 'HOLD' ? 'hold' : ''}">${g === 'HOLD' ? '保留' : g}</div><div><div class="gl">${esc(R.grade.name)}</div><p>${esc(R.grade.text)}</p></div></div>`;
-  h += `<p class="note">${esc(C.GRADE_NOTE)}${R.overall.status === 'hold' ? '判定保留の領域があるため、参考分類も保留としています。' : `判定できた${R.overall.m}領域のうち、優先確認${R.overall.L}領域・確認・改善の余地${R.overall.M}領域。`}</p>`;
+  // 1. 健全度診断所見
+  h += `<section class="pdfblock"><p style="margin-top:12px">${R.interest ? `いま最も関心のあること：<b>${esc(R.interest.label)}</b>${R.interest.domains.length ? `（関連する領域：${R.interest.domains.map(dn).join('・')}）` : ''}` : ''}</p>`;
+  h += `<div class="grade"><div class="letter ${g === 'HOLD' ? 'hold' : ''}" aria-label="判定 ${esc(R.grade.label)}">${g === 'HOLD' ? '保留' : g}</div><div><div class="gl">${esc(R.gradeHeading)}</div><p>${esc(R.grade.text)}</p></div></div>`;
+  h += `<p class="counts">判定できた${O.m}領域のうち：<b>基盤あり ${O.H}</b>／<b>確認・改善の余地 ${O.M}</b>／<b>優先確認 ${O.L}</b>${O.holds.length ? `<br>判定保留 ${O.holds.length}領域（${O.holds.map(dn).join('・')}）` : ''}${O.na.length ? `<br>対象外 ${O.na.length}領域（${O.na.map(dn).join('・')}）` : ''}</p>`;
+  h += `<p class="note">${esc(C.GRADE_NOTE)}${O.status === 'hold' ? '判定保留の領域があるため、A〜Dの判定も保留としています。' : ''}</p>`;
   h += `<p class="note">回答範囲：6領域の適用設問${R.counts.applicable}問のうち、数値で回答${R.counts.scored}問・未把握${R.counts.unknown}問（対象外${R.counts.na}問）。この結果は自己申告にもとづく仮の診断であり、財務健全性、企業DNA、将来の業績を確定するものではありません。総合点は算出しません。</p></section>`;
-  // 6領域
-  h += `<section class="sec"><div class="pdfblock"><h3>6つの領域</h3>${domRow(R.domains.d1, R)}</div>${C.BASE_DOMAINS.slice(1).map(d => `<div class="pdfblock">${domRow(R.domains[d], R)}</div>`).join('')}<p class="note pdfblock">70点以上＝基盤あり、40点以上70点未満＝確認・改善の余地、40点未満＝優先確認。回答のうち「分からない」が多い（数値回答が75%未満の）領域は判定保留とし、灰色で表示します。${R.solo ? '社長おひとりの会社のため、⑤人材自律力は対象外、④意思決定力は社員に関する設問を除いて判定しています。' : ''}</p></section>`;
-  // 強み候補
-  h += `<section class="sec"><div class="pdfblock"><h3>強みの候補</h3>`;
-  if(!R.strengths.length) h += `<p>今回の回答だけでは特定できません。${R.futureStrength ? '（未来への取り組みに見られる強みの候補は、⑦未来適応力の欄をご覧ください）' : ''}</p></div>`;
-  else R.strengths.forEach((s, i) => {
-    const D = C.DMAP[s.domain];
-    const card = `<div class="card teal"><h4>${D.no}${esc(D.name)}（${s.score}点）</h4><span class="lbl">回答から確認できたこと</span><ul>${s.facts.map(f => `<li>${esc(f.text)}（問${f.id.slice(1)}）</li>`).join('')}</ul><span class="lbl">その回答が示す経営上の意味</span>${s.meaning.map(m => `<p>${esc(m)}</p>`).join('')}<span class="lbl">さらに確認したいこと</span>${s.further.map(m => `<p>${esc(m)}</p>`).join('')}</div>`;
-    h += i === 0 ? card + `</div>` : `<div class="pdfblock">${card}</div>`;
-  });
+  // 2. 現在の6つの経営基盤
+  h += `<section class="sec"><div class="pdfblock"><h3>現在の6つの経営基盤</h3>${domRow(R.domains.d1, R)}</div>${C.BASE_DOMAINS.slice(1).map(d => `<div class="pdfblock">${domRow(R.domains[d], R)}</div>`).join('')}<p class="note pdfblock">70点以上＝基盤あり、40点以上70点未満＝確認・改善の余地、40点未満＝優先確認。回答のうち「分からない」が多い（数値回答が75%未満の）領域は判定保留とし、灰色で表示します。${R.solo ? '社長おひとりの会社のため、⑤人材自律力は対象外、④意思決定力は社員に関する設問を除いて判定しています。' : ''}</p>`;
+  // 2-2. 経営基盤のバランス
+  h += `<div class="pdfblock"><h4 class="subh">経営基盤のバランス</h4><div class="two">${R.balance.items.map(balanceCard).join('')}</div><p class="note">${esc(C.BALANCE_NOTE)}${esc(C.EMOTIONAL_NOTE)}70点以上は参考上の高水準の目安であり、A〜Dの判定には使っていません。</p></div></section>`;
+  // 3. 未来適応力と参考マトリクス
+  h += `<section class="sec pdfblock"><h3>⑦ 未来適応力（参考）と参考マトリクス</h3>${domRow(R.future, R)}${matrixHtml(R.matrix)}<p class="note">${esc(C.MATRIX_NOTE)}未来適応力は参考表示であり、A〜Dの判定には含めていません。</p></section>`;
+  // 4. 組織の自律性の確認
+  h += `<section class="sec"><div class="pdfblock"><h3>組織の自律性の確認</h3><div class="two">${dependencyCard(R.dependency, R.solo)}${staffCard(R.autonomy.staff)}</div><p class="note">${esc(R.autonomy.note)}依存の高低は構造的な継続リスクの目安であり、社長や社員の能力を評価するものではありません。</p></div>`;
+  if(R.autonomy.comparison) h += `<div class="pdfblock"><div class="card teal"><h4>二つの結果から考えてみたいこと</h4><p>${esc(R.autonomy.comparison.text)}</p></div></div>`;
   h += `</section>`;
-  // 未来（参考）
-  const F = R.future;
-  h += `<section class="sec pdfblock"><h3>⑦ 未来適応力（参考）</h3>${domRow(F, R)}`;
-  if(R.matrix) h += `<p style="margin-top:10px">経営基盤 × 未来適応力の参考マトリックス：<b>${esc(R.matrix.name)}</b>（経営基盤：${R.matrix.baseHigh ? '高' : '低'}／未来適応力：${R.matrix.futureHigh ? '高' : '低'}）</p><p class="note">「高」は経営基盤なら全領域70点以上、未来適応力なら70点以上を指し、「低」はその条件を満たさないことを意味します。名称は能力を確定するものではありません。</p>`;
-  else if(F.done) h += `<p class="note">参考マトリックスは、経営基盤の全対象領域と未来適応力がいずれも判定できた場合にのみ表示します。</p>`;
-  h += `<p class="note">未来適応力は参考表示であり、経営基盤の参考分類（A〜D）には含めていません。</p></section>`;
-  if(R.futureStrength){
-    const FS = R.futureStrength;
-    h += `<section class="pdfblock"><div class="card teal"><h4>未来への取り組みに見られる強み候補</h4><p class="small muted">${esc(FS.note)}</p><span class="lbl">回答から確認できたこと</span><ul>${FS.facts.map(f => `<li>${esc(f.text)}（問${f.id.slice(1)}）</li>`).join('')}</ul><span class="lbl">その回答が示す経営上の意味</span>${FS.meaning.map(m => `<p>${esc(m)}</p>`).join('')}<span class="lbl">さらに確認したいこと</span>${FS.further.map(m => `<p>${esc(m)}</p>`).join('')}</div></section>`;
-  }
-  // 依存指標
-  const Dp = R.dependency;
-  h += `<section class="sec pdfblock"><h3>社長依存の確認</h3>`;
-  h += Dp.status === 'judged' ? `<p><span class="big">${{ low:'低', mid:'中', high:'高' }[Dp.level]}</span>　<span class="muted">判定できた${Dp.determinable}項目のうち${Dp.hits}項目が該当（対象外${Dp.na}・未把握${Dp.unknown}）</span></p>`
-    : `<p><span class="big" style="font-size:22px">判定保留</span>　<span class="muted">判定できた項目が少ないため（該当${Dp.hits}／判定可能${Dp.determinable}、対象外${Dp.na}・未把握${Dp.unknown}）</span></p>`;
-  h += `<ul class="flags">${Dp.flags.map(f => `<li><span class="st st-${f.state}">${stateLabel(f.state)}</span><span>${esc(f.t)}</span></li>`).join('')}</ul>`;
-  h += `<p class="note">依存の高低は、構造的な継続リスクの目安であり、社長や社員の能力を評価するものではありません。${R.solo ? '社長おひとりの会社のため、社員に関する項目は対象外です。' : ''}</p></section>`;
-  // 専門性
+  // 5. 専門性
   if(R.expertise.show) h += `<section class="sec pdfblock"><h3>専門性の継承・代替策を確認</h3><div class="card teal"><p>${esc(R.expertise.text)}</p></div></section>`;
-  // 時間
+  // 6. 社長の時間
   const T = R.time, t2 = A.T2;
   h += `<section class="sec pdfblock"><h3>社長の時間</h3><dl class="kv">`;
   h += `<dt>週の労働時間</dt><dd>${T.hoursKnown ? '約' + T.hours + '時間（区分の中央値による概算）' : '分からない（時間への換算はしません）'}</dd>`;
@@ -495,31 +564,37 @@ function renderResult(app){
   h += `</dl><div class="weekbar" aria-hidden="true">${C.TIME_KEYS.map(x => `<div class="c-${x.k}" style="flex-basis:${t2[x.k]}%">${t2[x.k] >= 12 ? esc(x.n) + ' ' + t2[x.k] + '%' : ''}</div>`).join('')}</div>`;
   h += `<div class="legend">${C.TIME_KEYS.map(x => `<span><i class="c-${x.k}"></i>${esc(x.n)} ${t2[x.k]}%</span>`).join('')}</div>`;
   h += `<p class="note">時間は区分の中央値を使った概算です。年間換算は年${C.WEEKS_PER_YEAR}週と仮定しています。時間の十分・不十分を一律に判定するものではありません。</p></section>`;
-  // ギャップ（全件）
+  // 7. 回答から見えた確認ポイント（見出しと最初のカードを同じまとまりにして、見出しだけが残らないようにする）
   const GP = R.gaps;
-  h += `<section class="sec"><div class="pdfblock"><h3>回答から見えた確認ポイント（認識のズレ・構造パターン）</h3><p class="small muted">回答どうしを照らし合わせて見えた点です。断定ではなく、確認のきっかけとしてご覧ください。優先度の高い順に表示しています。</p>`;
-  if(!GP.fired.length) h += `<p>今回の回答からは、該当する組み合わせは見つかりませんでした。</p></div>`;
+  const gapHead = `<h3>回答から見えた確認ポイント（認識のズレ・構造パターン）</h3><p class="small muted">回答どうしを照らし合わせて見えた点です。断定ではなく、確認のきっかけとしてご覧ください。優先度の高い順に表示しています。</p>`;
+  h += `<section class="sec">`;
+  if(!GP.fired.length) h += `<div class="pdfblock">${gapHead}<p>今回の回答からは、該当する組み合わせは見つかりませんでした。</p></div>`;
   else {
-    h += `</div>`;
-    GP.top.forEach(x => h += gapCard(x, true));
-    if(GP.rest.length){ h += `<div class="pdfblock"><h4 style="margin:10px 0 6px">そのほかの確認ポイント（${GP.rest.length}件）</h4></div>`; GP.rest.forEach(x => h += gapCard(x, false)); }
+    h += `<div class="pdfblock">${gapHead}${gapCard(GP.top[0], true)}</div>`;
+    GP.top.slice(1).forEach(x => h += gapCard(x, true));
+    if(GP.rest.length){ h += `<div class="pdfblock"><h4 style="margin:10px 0 6px">そのほかの確認ポイント（${GP.rest.length}件）</h4>${gapCard(GP.rest[0], false)}</div>`; GP.rest.slice(1).forEach(x => h += gapCard(x, false)); }
   }
   if(GP.undetermined.length || GP.notApplicable.length) h += `<div class="pdfblock"><p class="note">${GP.undetermined.length ? `情報が不足しているため判定できなかった組み合わせ（${GP.undetermined.length}件）：${GP.undetermined.map(x => esc(x.id + ' ' + x.name)).join('、')}。「分からない」は問題ではなく、確認すると見えてくることがあります。` : ''}${GP.notApplicable.length ? `${GP.undetermined.length ? '<br>' : ''}御社には当てはまらない（対象外の）組み合わせ：${GP.notApplicable.length}件。` : ''}</p></div>`;
-  // 優先確認の領域（ギャップとは別に表示）
-  h += `<div class="pdfblock"><h4 style="margin:12px 0 6px">優先確認の領域</h4><p>${R.lowDomains.length ? R.lowDomains.map(d => esc(C.domainLine(R.domains[d]))).join('<br>') : '40点未満の領域はありません。'}</p><p class="note">点数の最も低い領域が、他の課題の原因であるとは限りません。</p></div></section>`;
-  // 未把握一覧
-  h += `<section class="sec pdfblock"><h3>未把握の項目</h3>`;
+  h += `</section>`;
+  // 8. 優先確認領域・未把握項目
+  h += `<section class="sec pdfblock"><h3>優先確認の領域・未把握の項目</h3><h4 class="subh">優先確認の領域</h4><p>${R.lowDomains.length ? R.lowDomains.map(d => esc(C.domainLine(R.domains[d]))).join('<br>') : '40点未満の領域はありません。'}</p><p class="note">点数の最も低い領域が、他の課題の原因であるとは限りません。</p>`;
+  h += `<h4 class="subh">未把握の項目</h4>`;
   h += R.unknowns.length ? `<p class="small">「分からない・確認できていない」と回答した項目です。できていないこととは区別して扱っています。</p><ul>${R.unknowns.map(u => `<li>${esc(/^Q/.test(u.id) ? '問' + u.id.slice(1) : '')} ${esc(u.text)}${u.auto ? '（前の回答から自動）' : ''}</li>`).join('')}</ul>` : `<p>ありません。</p>`;
   h += `</section>`;
-  // 次の行動
-  h += `<section class="sec"><div class="pdfblock"><h3>次の行動：考えてみたい問いと確認したいこと</h3><p class="small muted">改善策を決める前に、まず事実を確かめるための問いです。</p></div>`;
-  R.nextActions.forEach(n => h += `<div class="card pdfblock"><h4>${esc(n.title)}</h4><span class="lbl">回答から確認できたこと</span><p>${esc(n.confirmed)}</p><span class="lbl">考えてみたい問い</span><p>${esc(n.ask)}</p><span class="lbl">確認してほしい事実・事例</span><p>${esc(n.check)}</p></div>`);
-  if(!R.nextActions.length) h += `<div class="pdfblock"><p>今回の回答から、特に優先したい確認事項は見つかりませんでした。</p></div>`;
+  // 9. 次の行動（確認ポイントと同じ文章は繰り返さず、問いと確認事項を中心に）
+  const nextCard = n => `<div class="card"><h4>${esc(n.title)}</h4>${n.confirmed ? `<span class="lbl">回答から確認できたこと</span><p>${esc(n.confirmed)}</p>` : ''}${n.ref ? `<p class="small muted">回答の内容は、${esc(n.ref)}をご覧ください。</p>` : ''}<span class="lbl">考えてみたい問い</span><p>${esc(n.ask)}</p><span class="lbl">確認してほしい事実・事例</span><p>${esc(n.check)}</p></div>`;
+  h += `<section class="sec">`;
+  const nextHead = `<h3>次の行動：考えてみたい問いと確認したいこと</h3><p class="small muted">改善策を決める前に、まず事実を確かめるための問いです。</p>`;
+  if(R.nextActions.length){ h += `<div class="pdfblock">${nextHead}${nextCard(R.nextActions[0])}</div>`; R.nextActions.slice(1).forEach(n => h += `<div class="pdfblock">${nextCard(n)}</div>`); }
+  else h += `<div class="pdfblock">${nextHead}<p>今回の回答から、特に優先したい確認事項は見つかりませんでした。</p></div>`;
   if(R.finance.notes.length) h += `<div class="card gold pdfblock"><h4>資金・財務について</h4>${R.finance.notes.map(n => `<p>${esc(n.text)}</p>`).join('')}</div>`;
   h += `</section>`;
-  // AI所見
-  h += `<section class="sec" id="aisec"><div class="pdfblock" id="aihead"><h3>AIによる所見（任意）</h3><p class="small muted" id="aistate">${AI.status === 'done' ? '以下は、固定ルールの結果をもとにAIが作成した仮説の文章です。点数や判定は変更していません。' : 'AI所見は作成していません。'}</p></div><div id="aiout"></div>`;
+  // 10. AI所見
+  // AI所見の本文は短い（450字以内）ため、見出し・本文・注意書きを1つのまとまりとして改ページする（見出しの孤立を防ぐ）
+  h += `<section class="sec pdfblock" id="aisec"><div id="aihead"><h3>AIによる所見（任意）</h3><p class="small muted" id="aistate">${AI.status === 'done' ? '以下は、固定ルールの結果をもとにAIが作成した仮説の文章です。点数や判定は変更していません。' : 'AI所見は作成していません。'}</p></div><div id="aiout"></div>`;
   h += `<div class="noprint" id="aictl"></div></section>`;
+  // 関連する無料診断（AI所見の下・固定ルール・URL未設定は表示しない）
+  h += relatedHtml(R.related);
   h += `<section class="pdfblock"><p class="note" style="border-top:1px solid var(--line);padding-top:10px">本結果は自己申告にもとづく無料初診の結果です。数値・判定は固定ルールで算出しており、倒産・信用・業績を予測するものではありません。${esc(C.GRADE_NOTE)}</p></section>`;
   h += `</div>`; // #report
   // 操作
@@ -556,12 +631,13 @@ function renderAIText(text){
     if(l.startsWith('■')){ block = document.createElement('div'); block.className = 'card pdfblock'; const hh = document.createElement('h4'); hh.textContent = l.replace(/^■\s*/, ''); block.appendChild(hh); box.appendChild(block); }
     else { if(!block){ block = document.createElement('div'); block.className = 'card pdfblock'; box.appendChild(block); } const p = document.createElement('p'); p.textContent = l; block.appendChild(p); }
   });
+  const n = document.createElement('p'); n.className = 'note pdfblock'; n.textContent = AI_NOTE; box.appendChild(n);
   out.appendChild(box);
 }
 function setupAI(R, key){
   const el = $('#aictl');
   if(!CONFIG.aiEnabled){ el.innerHTML = `<p class="note">AI所見は現在ご利用いただけません。診断結果とPDF保存はそのままご利用いただけます。</p>`; return; }
-  el.innerHTML = `<div class="box"><p class="small"><b>送信先と内容：</b>AI所見を作成する場合に限り、Anthropic社（米国）のAI（Claude API）へ、回答のコード（選択肢の記号）・業種・規模・計算済みの結果を送信します。会社名・連絡先・自由記述は送信しません。目的は所見の文章作成のみです。送信先での保持条件はAnthropic社の規約によります${CONFIG.aiRetentionNote ? '（' + esc(CONFIG.aiRetentionNote) + '）' : ''}。同意を取り消すと以後は送信しませんが、送信済みのデータの削除は保証できません。</p>
+  el.innerHTML = `<div class="box"><p class="small"><b>送信先と内容：</b>AI所見を作成する場合に限り、Anthropic社（米国）のAI（Claude API）へ、選んだ回答の内容・業種・規模・計算済みの結果を送信します。会社名・連絡先・自由記述は送信しません。目的は所見の文章作成のみです。送信先での保持条件はAnthropic社の規約によります${CONFIG.aiRetentionNote ? '（' + esc(CONFIG.aiRetentionNote) + '）' : ''}。同意を取り消すと以後は送信しませんが、送信済みのデータの削除は保証できません。</p>
     <label class="check"><input type="checkbox" id="aiconsent"><span>上記に同意して、AI所見を作成する</span></label><div class="ts" id="aits"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="aibtn" disabled>${AI.status === 'done' ? '所見は作成済みです' : 'AI所見を作成する'}</button><button type="button" class="btn ghost" id="aistop" hidden>中止</button></div><p class="note" id="ainote" role="status"></p></div>`;
   let token = CONFIG.turnstileSiteKey ? null : '';
@@ -587,7 +663,7 @@ function setupAI(R, key){
       if(AI.key !== reqKey) return;
       AI.status = 'failed';
       const code = e && e.code;
-      note.textContent = (e && e.name === 'AbortError') ? '中止しました。' : code === 'rate_limited' || code === 429 ? '利用が集中しています。時間をおいてお試しください。診断結果とPDFはそのままご利用いただけます。' : code === 'timeout' || code === 504 ? '時間内に作成できませんでした。診断結果とPDFはそのままご利用いただけます。' : '所見を作成できませんでした。診断結果とPDFはそのままご利用いただけます。';
+      note.textContent = (e && e.name === 'AbortError') ? '中止しました。' : code === 'rate_limited' || code === 429 ? '利用が集中しています。時間をおいてお試しください。診断結果とPDFはそのままご利用いただけます。' : AI_ERROR;
       $('#aistate').textContent = 'AI所見は作成されていません（' + ((e && e.name === 'AbortError') ? '中止' : '作成失敗') + '）。';
       if(CONFIG.turnstileSiteKey && window.turnstile){ token = null; try{ window.turnstile.reset(); }catch(_){} }
     }finally{ stop.hidden = true; AI.ctl = null; refresh(); }

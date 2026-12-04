@@ -18,11 +18,11 @@ const CASES = [
   { name: '成長型（売上・利益増加、未来の確認は弱い）', input: { B2: 'IT・情報通信', B3: 'D', B8: 'A', B9: 'A', B10: 'A', B11: 'F', B13: 'A', B14: 'A', T1: 'C', T2: { genba: 30, eigyo: 30, kanri: 20, keiei: 20 }, T3: 40,
       Q1: 'A', Q2: 'B', Q3: 'A', Q4: 'B', Q5: 'A', Q6: 'A', Q7: 'B', Q8: 'B', Q9: 'B', Q10: 'A', Q11: 'B', Q12: 'B', Q13: 'B', Q14: 'B', Q15: ['a'], Q16: 'B', Q17: 'B', Q18: 'B',
       Q19: 'B', Q20: 'B', Q21: 'B', Q22: 'B', Q23: 'A', Q24: 'B', Q25: 'B', Q26: 'A', FUT: 'answer', Q27: 'C', Q28: 'B', Q29: 'B', Q30: 'C' },
-    expect: { gapsInclude: ['G13', 'G14'], grade: 'B', strengthsNonEmpty: true } },
+    expect: { gapsInclude: ['G13', 'G14'], grade: 'B', perspective: 'func_high_emo_low' } }, // 機能的①83②80⑥83＝基盤充実、③67
   { name: '不振型（売上・利益減少、財務の見通しが弱い）', input: { B2: '小売業', B3: 'C', B8: 'C', B9: 'C', B10: 'A', B11: 'D', B13: 'C', B14: 'B', T1: 'D', T2: { genba: 60, eigyo: 20, kanri: 15, keiei: 5 },
       Q1: 'C', Q2: 'D', Q3: 'D', Q4: 'D', Q5: 'D', Q6: 'D', Q7: 'D', Q8: 'U', Q9: 'D', Q10: 'C', Q11: 'D', Q12: 'D', Q13: 'D', Q14: 'D', Q15: ['a', 'b', 'c'], Q16: 'D', Q17: 'D', Q18: 'D',
       Q19: 'D', Q20: 'D', Q21: 'D', Q22: 'D', Q23: 'D', Q24: 'D', Q25: 'D', Q26: 'B', FUT: 'skip' },
-    expect: { grade: 'D', depLevel: 'high', financeConsult: true, gapsInclude: ['G10', 'S2'], strengthsNonEmpty: false } },
+    expect: { grade: 'D', depLevel: 'high', financeConsult: true, gapsInclude: ['G10', 'S2'], perspective: 'func_low_emo_low' } },
   { name: '組織化型（仕組み・権限・財務が整う）', input: { B2: '建設業', B3: 'E', B8: 'A', B9: 'A', B10: 'A', B11: 'G', B13: 'A', B14: 'A', T1: 'B', T2: { genba: 10, eigyo: 20, kanri: 20, keiei: 50 }, T3: 50,
       FUT: 'answer', Q10: 'D', Q15: ['NONE'] },
     expect: { grade: 'A', matrix: '自律成長準備型', depLevel: 'low', gapsCount: 0 } }
@@ -34,12 +34,13 @@ for (const cs of CASES) {
     const A = base(cs.input);
     const R = C.report(A);
     const actual = {
-      errors: R.errors.length, grade: R.overall.grade, gradeName: R.grade.name,
+      errors: R.errors.length, grade: R.overall.grade, gradeText: R.grade.text,
       domains: Object.fromEntries(C.BASE_DOMAINS.concat(['d7']).map(d => [d, R.domains[d].status === 'judged' ? R.domains[d].score : R.domains[d].status])),
       dependency: R.dependency.status === 'judged' ? R.dependency.level : 'hold', depApplicable: R.dependency.applicable,
       flags: Object.fromEntries(R.dependency.flags.map(f => [f.id, f.state])),
-      expertise: R.expertise.show ? R.expertise.code : null, gaps: R.gaps.fired.map(g => g.id), matrix: R.matrix ? R.matrix.name : null,
-      strengths: R.strengths.map(s => s.domain), finance: R.finance.notes.map(n => n.kind), interest: R.interest && R.interest.domains
+      expertise: R.expertise.show ? R.expertise.code : null, gaps: R.gaps.fired.map(g => g.id), matrix: R.matrix.status === 'judged' ? R.matrix.name : R.matrix.label,
+      balance: R.balance.items.map(b => b.name + ':' + (b.level || b.status)), perspective: R.balance.perspective, autonomy: R.autonomy.comparison ? R.autonomy.comparison.dep + '/' + R.autonomy.comparison.staff : null,
+      finance: R.finance.notes.map(n => n.kind), interest: R.interest && R.interest.domains
     };
     const checks = [];
     const ck = (label, ok) => { checks.push({ label, ok }); };
@@ -56,7 +57,7 @@ for (const cs of CASES) {
     if (e.d1level) ck('d1=' + e.d1level, R.domains.d1.level === e.d1level);
     if (e.gapsInclude) ck('ギャップ含む ' + e.gapsInclude.join(','), e.gapsInclude.every(g => actual.gaps.includes(g)));
     if (e.gapsCount !== undefined) ck('ギャップ件数=' + e.gapsCount, actual.gaps.length === e.gapsCount);
-    if (e.strengthsNonEmpty !== undefined) ck('強み候補' + (e.strengthsNonEmpty ? 'あり' : 'なし'), (actual.strengths.length > 0) === e.strengthsNonEmpty);
+    if (e.perspective) ck('AI所見の視点=' + e.perspective, actual.perspective === e.perspective);
     if (e.depLevel) ck('依存=' + e.depLevel, actual.dependency === e.depLevel);
     if (e.financeConsult) ck('専門家相談の案内', actual.finance.includes('consult'));
     if (e.matrix) ck('マトリックス=' + e.matrix, actual.matrix === e.matrix);

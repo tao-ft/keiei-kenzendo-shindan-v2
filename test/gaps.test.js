@@ -88,7 +88,9 @@ test('r2 判定不能と対象外を一覧で区別して返す', () => {
 test('r2 表示文：経営者を責める・断定する表現がない', () => {
   const texts = [];
   C.GAPS.forEach(g => { [g.reading, g.check, g.ask, C.GAP_HYPO[g.id]].forEach(t => texts.push(...(typeof t === 'string' ? [t] : Object.values(t)))); });
-  Object.values(C.STRENGTH).concat(Object.values(C.FUTURE_STRENGTH)).forEach(a => texts.push(...a));
+  Object.values(C.AUTONOMY_TEXT).forEach(o => texts.push(...Object.values(o)));
+  Object.values(C.MATRIX).forEach(m => texts.push(m.text));
+  Object.values(C.GRADES).forEach(g => texts.push(g.text));
   texts.forEach(t => assert.ok(!/すべき|べきです|怠|責任|失敗|問題があります|課題が見られ|未整備です|危機|倒産/.test(t), t));
   Object.values(C.GAP_HYPO).forEach(h => (typeof h === 'string' ? [h] : Object.values(h)).forEach(t => assert.match(t, /可能性|場合も/)));
 });

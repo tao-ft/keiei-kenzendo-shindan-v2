@@ -13,7 +13,8 @@ test('T01 全適用数値3点 → 6領域100・A、未来全Aなら100', () => {
   assert.deepEqual(R.errors, []);
   C.BASE_DOMAINS.forEach(d => { assert.equal(R.domains[d].score, 100, d); assert.equal(R.domains[d].level, 'high'); });
   assert.equal(R.overall.grade, 'A');
-  assert.equal(R.grade.name, '経営基盤充実型');
+  assert.equal(R.gradeHeading, '健全度診断所見');
+  assert.match(R.grade.text, /比較的整っている/);
   assert.equal(R.future.score, 100);
   assert.equal(R.matrix.name, '自律成長準備型');
 });
@@ -37,7 +38,7 @@ test('T03 d1=[3,2,1,U] → 67・coverage75%・確認・改善の余地', () => {
 test('T04 d1=[3,3,U,U] → 参考100・coverage50%・保留、総合保留', () => {
   const R = rep({ Q1: 'A', Q2: 'A', Q3: 'U', Q4: 'U' });
   assert.equal(R.domains.d1.status, 'hold'); assert.equal(R.domains.d1.refScore, 100); assert.equal(R.domains.d1.coverage, 0.5);
-  assert.equal(R.overall.status, 'hold'); assert.equal(R.overall.grade, 'HOLD'); assert.equal(R.grade.name, '情報確認型');
+  assert.equal(R.overall.status, 'hold'); assert.equal(R.overall.grade, 'HOLD'); assert.equal(R.grade.label, '判定保留');
 });
 
 test('T05 B3=A → 社員関連N、d5対象外、F4〜6対象外、d4はQ16のみで判定（根拠1問）、Q14は自動にしない', () => {
@@ -143,7 +144,7 @@ test('T21 未来をスキップしても本体の結果に影響しない', () =
   const s = rep({ FUT: 'skip' }), a = rep({ FUT: 'answer', Q27: 'D', Q28: 'D', Q29: 'D' });
   C.BASE_DOMAINS.forEach(d => assert.equal(s.domains[d].score, a.domains[d].score));
   assert.equal(s.overall.grade, a.overall.grade);
-  assert.equal(s.future.status, 'not_done'); assert.equal(s.matrix, null);
+  assert.equal(s.future.status, 'not_done'); assert.equal(s.matrix.status, 'not_done'); assert.equal(s.matrix.label, '未診断');
   // 部分回答は不可（10.3）
   assert.ok(C.validate(base({ FUT: 'answer', Q27: 'A', Q28: null })).some(e => e.id === 'Q28'));
   assert.ok(C.validate(base({ FUT: null })).some(e => e.id === 'FUT'));
@@ -159,24 +160,6 @@ test('T22 不当な減点がない：Q8の説明、価格維持で採算確保Q6
   assert.equal(C.scoreItem(base({ Q6: 'A' }), 'Q6').points, 3);
   assert.equal(C.scoreItem(base({ Q14: 'A' }), 'Q14').points, 3);
   assert.ok(!C.QMAP.Q14.options.some(o => /年/.test(o.label))); // 習得年数で評価しない
-});
-
-test('強み候補（10.2）：70以上を点数順に2件、2件目と同点は含める、3点回答がなければ生成しない', () => {
-  // d1=100, d2=93, d3=100 … 2件目と同点（100）が複数
-  const R = rep({ Q9: 'B' });
-  const ids = R.strengths.map(s => s.domain);
-  assert.ok(ids.length >= 2);
-  assert.ok(!ids.includes('d2'));
-  // 1領域だけ70以上
-  const one = rep(Object.assign(allD(), { Q10: 'A', Q11: 'D', Q15: ['a', 'b', 'c', 'd'], Q5: 'A', Q6: 'A', Q7: 'A', Q8: 'A', Q9: 'A' }));
-  assert.deepEqual(one.strengths.map(s => s.domain), ['d2']);
-  const s = one.strengths[0];
-  assert.ok(s.facts.length === 5 && s.meaning.length === 2 && s.further.length === 2);
-  assert.match(s.meaning[0], /利益を意識した経営判断/);
-  assert.equal(rep(Object.assign(allD(), { Q10: 'A', Q11: 'D', Q15: ['a', 'b', 'c', 'd'] })).strengths.length, 0);
-  // Q15 NONE は3点相当として根拠に使える
-  const q15 = rep(Object.assign(allD(), { Q10: 'A', Q11: 'D', Q15: ['NONE'], Q16: 'A', Q17: 'A', Q18: 'A' }));
-  assert.ok(q15.strengths[0].facts.some(f => f.id === 'Q15'));
 });
 
 test('資金に関する案内（10.8）：B11=Dだけでは懸念と判断しない', () => {
@@ -198,7 +181,8 @@ test('資金に関する案内（10.8）：B11=Dだけでは懸念と判断し�
 test('次の行動（10.9）：3段構成、ギャップがない場合は未把握・未来・関心から', () => {
   const R = rep({ Q16: 'A', Q18: 'C' });
   const n = R.nextActions.find(x => x.basis === 'G1');
-  assert.ok(n.confirmed && n.ask && n.check);
+  assert.ok(n.ask && n.check && n.ref);
+  assert.equal(n.confirmed, null); // r3：確認ポイントと同じ文章を繰り返さない
   const none = rep({ Q1: 'U', B11: 'B' });
   assert.equal(none.gaps.fired.length, 0);
   const kinds = none.nextActions.map(x => x.kind);
@@ -223,25 +207,125 @@ test('基本情報（10.10）：B12は任意・複数・なし排他、B2/B13/B1
   assert.equal(C.validate(base({ B4: null })).length, 0);
 });
 
-test('r2 未来への取り組みに見られる強み候補：別枠1件、選択順序 Q30→Q29→Q28→Q27', () => {
-  const all = rep({ FUT: 'answer' });
-  const F = all.futureStrength;
-  assert.equal(F.lead, 'Q30');
-  assert.deepEqual(F.facts.map(f => f.id), ['Q30', 'Q29', 'Q28', 'Q27']);
-  assert.equal(F.meaning.length, 1); assert.equal(F.further.length, 1);
-  assert.ok(!all.strengths.some(s => s.domain === 'd7'));         // 6領域の強み候補の順位に含めない
-  assert.equal(rep({ FUT: 'answer', Q30: 'B' }).futureStrength.lead, 'Q29');
-  assert.equal(rep({ FUT: 'answer', Q30: 'B', Q29: 'B' }).futureStrength.lead, 'Q28'); // 10/12=83
-  assert.equal(rep({ FUT: 'answer', Q29: 'D' }).futureStrength, null); // 6/9=67（70未満）
-  assert.equal(rep({ FUT: 'answer', Q27: 'U', Q28: 'U' }).futureStrength, null); // 判定保留
-  assert.equal(rep({ FUT: 'skip' }).futureStrength, null);
+
+test('r3 強み候補（6領域・未来）を廃止し、結果・AI入力に含めない', () => {
+  const R = rep({ FUT: 'answer' });
+  assert.equal(R.strengths, undefined); assert.equal(R.futureStrength, undefined);
+  assert.equal(C.STRENGTH, undefined); assert.equal(C.FUTURE_STRENGTH, undefined);
+  const s = JSON.stringify(C.buildAIInput(base({ FUT: 'answer' }), R));
+  assert.ok(!/strength/i.test(s));
 });
 
-test('r2 経営基盤の評価が低くても、未来の強み候補は表示し、否定しない', () => {
-  const R = rep(Object.assign(allD(), { Q10: 'A', Q11: 'D', Q15: ['a', 'b', 'c', 'd'], FUT: 'answer', Q27: 'B', Q28: 'A', Q29: 'A', Q30: 'A' }));
-  assert.equal(R.overall.grade, 'D');
-  assert.equal(R.strengths.length, 0);
-  assert.ok(R.futureStrength);
-  assert.match(R.futureStrength.note, /経営基盤の評価にかかわらず/);
-  assert.equal(R.overall.grade, rep(Object.assign(allD(), { Q10: 'A', Q11: 'D', Q15: ['a', 'b', 'c', 'd'], FUT: 'skip' })).overall.grade); // 総合判定に混ぜない
+test('r3 健全度診断所見：〇〇型の名称を使わず、所見文と領域数を返す', () => {
+  const texts = { A: '回答からは、現在の経営を支える仕組みが比較的整っていると考えられます。今後は環境変化への適応についても確認してみましょう。', B: '経営基盤は一定程度整っていますが、一部に確認・改善の余地があります。', C: '経営の継続や成長を支える仕組みについて、優先的に確認したい領域が見つかりました。', D: '複数の経営領域に優先的に確認したい項目があります。それぞれの関連性や背景を確認することをおすすめします。', HOLD: '現時点では判断に必要な情報が不足しています。未把握の項目を確認することから始めましょう。' };
+  Object.keys(texts).forEach(k => { assert.equal(C.GRADES[k].text, texts[k]); assert.equal(C.GRADES[k].name, undefined); });
+  assert.equal(C.GRADE_HEADING, '健全度診断所見');
+  const R = rep({ Q5: 'D', Q6: 'D', Q7: 'D', Q8: 'D', Q9: 'D', Q1: 'B', Q2: 'B', Q3: 'B', Q4: 'B' });
+  assert.deepEqual([R.overall.H, R.overall.M, R.overall.L], [4, 1, 1]);
+  const S = rep({ B3: 'A', Q23: 'U', Q24: 'U' });
+  assert.deepEqual(S.overall.na, ['d5']); assert.deepEqual(S.overall.holds, ['d6']);
+});
+
+test('r3 未来適応力のマトリクス：4象限・未診断・判定保留', () => {
+  const lowBase = { Q1: 'B', Q2: 'B', Q3: 'B', Q4: 'B' };     // A以外（d1=67）
+  const lowFut = { Q27: 'D', Q28: 'D' };                       // 未来 50
+  const cases = [
+    [{ FUT: 'answer' }, 'HH', '自律成長準備型', 'right-top'],
+    [Object.assign({ FUT: 'answer' }, lowBase), 'LH', '基盤整備型', 'left-top'],
+    [Object.assign({ FUT: 'answer' }, lowFut), 'HL', '未来探索型', 'right-bottom'],
+    [Object.assign({ FUT: 'answer' }, lowBase, lowFut), 'LL', '構造確認型', 'left-bottom']
+  ];
+  cases.forEach(([over, key, name, pos]) => {
+    const M = rep(over).matrix;
+    assert.equal(M.status, 'judged'); assert.equal(M.key, key); assert.equal(M.name, name); assert.equal(C.MATRIX[key].pos, pos);
+    assert.ok(M.text.length > 20);
+  });
+  assert.match(C.MATRIX.LL.text, /自社が顧客に提供している価値/);
+  assert.equal(rep({ FUT: 'skip' }).matrix.status, 'not_done');
+  assert.equal(rep({ FUT: 'answer', Q27: 'U', Q28: 'U' }).matrix.status, 'hold');
+  assert.equal(rep({ FUT: 'answer', Q1: 'U', Q2: 'U' }).matrix.status, 'hold');
+  // 一人企業：既存仕様どおり、対象の5領域がすべて70以上なら経営基盤「高」
+  assert.equal(rep({ B3: 'A', FUT: 'answer' }).matrix.key, 'HH');
+});
+
+test('r3 経営基盤のバランス：平均は参考値、評価は各領域の状態で決める', () => {
+  // 業務再現力90・意思決定力90・人材自律力40相当でも「基盤充実」にしない
+  const R = rep({ Q19: 'C', Q20: 'C', Q21: 'C', Q22: 'B' }); // d5=(1+1+1+2)/12=42
+  const emo = R.balance.items[1];
+  assert.equal(emo.status, 'judged'); assert.equal(emo.level, 'mid'); assert.ok(emo.average >= 70, '平均' + emo.average);
+  assert.deepEqual(emo.flagged.map(f => f.id), ['d5']);
+  const low = rep({ Q19: 'D', Q20: 'D', Q21: 'D', Q22: 'D' }).balance.items[1];
+  assert.equal(low.level, 'low');
+  assert.equal(rep({}).balance.items[0].level, 'full');
+  // 判定保留の領域があれば基盤も保留、0点として扱わない
+  const hold = rep({ Q23: 'U', Q24: 'U' }).balance.items[0];
+  assert.equal(hold.status, 'hold'); assert.deepEqual(hold.holdIds, ['d6']); assert.equal(hold.average, 100); assert.equal(hold.judgedCount, 2);
+  // 一人企業：情緒的経営基盤は総合スコアなし、比較もしない
+  const solo = rep({ B3: 'A' }).balance;
+  assert.equal(solo.items[1].status, 'solo'); assert.equal(solo.items[1].average, null); assert.equal(solo.perspective, 'solo');
+  assert.equal(solo.items[0].status, 'judged');
+  // AI所見の視点
+  assert.equal(rep({}).balance.perspective, 'func_high_emo_high');
+  assert.equal(rep({ Q19: 'C', Q20: 'C' }).balance.perspective, 'func_high_emo_low');
+  assert.equal(rep({ Q5: 'D', Q6: 'D', Q7: 'C' }).balance.perspective, 'func_low_emo_high'); // d2=7/15=47
+  assert.equal(rep({ Q5: 'D', Q6: 'D', Q7: 'C', Q19: 'C', Q20: 'C' }).balance.perspective, 'func_low_emo_low'); // d2=47, d5=67
+  assert.equal(rep({ Q12: 'U', Q13: 'U' }).balance.perspective, 'hold');
+  // A〜D・マトリクスは変えない
+  assert.equal(R.overall.grade, 'B');
+});
+
+test('r3 組織の自律性：社長依存×人材自律力の9通り、判定保留・対象外では比較しない', () => {
+  const dep = { low: {}, mid: { B13: 'C', Q13: 'D' }, high: { B13: 'C', Q13: 'D', Q18: 'D', Q21: 'D' } };
+  const staff = { high: {}, mid: { Q19: 'C', Q20: 'C' }, low: { Q19: 'D', Q20: 'D', Q22: 'D' } };
+  const seen = new Set();
+  Object.keys(dep).forEach(dk => Object.keys(staff).forEach(sk => {
+    const R = rep(Object.assign({}, dep[dk], staff[sk]));
+    assert.equal(R.dependency.level, dk, dk + sk); assert.equal(R.domains.d5.level, sk, dk + sk);
+    const c = R.autonomy.comparison;
+    assert.equal(c.dep, dk); assert.equal(c.staff, sk); assert.equal(c.text, C.AUTONOMY_TEXT[dk][sk]);
+    seen.add(c.text);
+    assert.ok(!/自律しています|自律している組織です|やりがいがない|浸透していない/.test(c.text));
+  }));
+  assert.equal(seen.size, 9);
+  assert.equal(C.AUTONOMY_TEXT.low.mid, '社長への依存傾向は低いものの、社員の自律を支える経営基盤には確認・改善の余地があります。社員は、決められた仕事を遂行するだけでなく、仕事の目的を理解し、顧客のために自ら考え、判断することができているでしょうか。');
+  // 社長依存が低くても、社員が自律していると断定しない
+  assert.match(C.AUTONOMY_TEXT.low.low, /同じとは限りません/);
+  // 判定保留・対象外
+  assert.equal(rep({ Q19: 'U', Q20: 'U' }).autonomy.comparison, null);
+  assert.equal(rep({ B13: 'U', Q13: 'U' }).autonomy.comparison, null);
+  const solo = rep({ B3: 'A' }).autonomy;
+  assert.equal(solo.staff.status, 'na'); assert.match(solo.staff.reason, /対象外/); assert.equal(solo.comparison, null);
+  // 根拠の設問と回答
+  const ev = rep({ Q19: 'C' }).autonomy.staff.evidence;
+  assert.deepEqual(ev.map(e => e.id), ['Q19', 'Q20', 'Q21', 'Q22']); assert.equal(ev[0].answer, '提案のみ');
+});
+
+test('r3 関連する無料診断：固定ルール（判定不能・対象外は該当にしない、一人企業はストレス診断なし）', () => {
+  assert.deepEqual(rep({}).related, { stress: false, aiMatching: false });
+  assert.equal(rep({ Q19: 'C', Q20: 'C' }).related.stress, true);            // d5<70
+  assert.equal(rep({ B13: 'C', Q13: 'D' }).related.stress, true);            // 依存「中」
+  assert.equal(rep({ Q19: 'U', Q20: 'U', Q21: 'U' }).related.stress, false);  // d5判定保留は該当にしない
+  assert.equal(rep({ B3: 'A', Q12: 'C', Q13: 'D' }).related.stress, false);  // 一人企業
+  assert.equal(rep({ Q1: 'C', Q2: 'C' }).related.aiMatching, true);           // d1=8/12=67<70
+  assert.equal(rep({ Q4: 'A', Q3: 'C' }).related.aiMatching, true);           // G2
+  assert.equal(rep({ Q1: 'U', Q2: 'U' }).related.aiMatching, false);          // d1判定保留
+  assert.equal(rep({ Q3: 'C', Q4: 'B', Q6: 'D', Q12: 'U', Q13: 'U' }).related.aiMatching, false); // d1=75、G2非該当、G12は判定不能 → 該当にしない
+  assert.equal(rep({ Q3: 'C', Q4: 'B', Q6: 'D' }).related.aiMatching, true); // G12だけが該当
+});
+
+test('r3最終調整 組織の自律性の所見：自律の視点を含み、断定しない', () => {
+  const T = C.AUTONOMY_TEXT;
+  // 社長依存 低×人材自律力 優先確認：決められた仕事の遂行と自律の違いを明確に
+  assert.match(T.low.low, /決められた仕事を決められたとおりに進めること/);
+  assert.match(T.low.low, /お客様のために自ら考えて判断すること/);
+  assert.match(T.low.low, /違いがあります/);
+  // 社長依存 高×人材自律力 基盤あり：専門性による必要な判断と、任せられる判断の区別
+  assert.match(T.high.high, /高度な専門性が必要で社長が担う必要のある判断と、社員に任せられる判断/);
+  // 4つの視点がいずれかの所見に含まれる
+  const all = Object.values(T).flatMap(o => Object.values(o)).join('');
+  [/仕事の目的を理解/, /お客様の何に役立っているか|お客様にどのような価値を提供しているか/, /自ら考え|自ら判断/, /意味ややりがい|意味を感じられ/].forEach(re => assert.match(all, re));
+  // 指示書の文面（低×確認・改善の余地）は維持
+  assert.equal(T.low.mid, '社長への依存傾向は低いものの、社員の自律を支える経営基盤には確認・改善の余地があります。社員は、決められた仕事を遂行するだけでなく、仕事の目的を理解し、顧客のために自ら考え、判断することができているでしょうか。');
+  // 断定しない
+  Object.values(T).flatMap(o => Object.values(o)).forEach(t => assert.ok(!/やりがいがない|やりがいを感じていません|自律しています|理解していません|浸透していない/.test(t), t));
 });

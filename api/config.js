@@ -13,6 +13,11 @@ module.exports = async (req, res) => {
     turnstileSiteKey: s.turnstile ? e.TURNSTILE_SITE_KEY : '',
     terms: s.applyEnabled ? TERMS : null,
     privacyUrl: /^https:\/\//.test(e.PRIVACY_URL || '') ? e.PRIVACY_URL : '',
-    aiRetentionNote: (e.AI_RETENTION_NOTE || '').slice(0, 200)
+    aiRetentionNote: (e.AI_RETENTION_NOTE || '').slice(0, 200),
+    // 関連する無料診断のURL（https:// で始まるものだけ。未設定ならリンクを表示しない）
+    relatedUrls: {
+      stress: /^https:\/\//.test(e.STRESS_DIAGNOSIS_URL || '') ? e.STRESS_DIAGNOSIS_URL : '',
+      aiMatching: /^https:\/\//.test(e.AI_MATCHING_URL || '') ? e.AI_MATCHING_URL : ''
+    }
   });
 };

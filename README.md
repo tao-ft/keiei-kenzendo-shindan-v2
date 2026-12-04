@@ -1,6 +1,6 @@
 # TAO 経営健全度診断 Ver.2.0（企業DNA経営システム 無料初診）
 
-仕様：`docs/design-v2.md`（TAO-BHA-2.0 r2。第10章＝r1の確認回答、第12章＝r2の追加・修正、第11章＝変更履歴）
+仕様：`docs/design-v2.md`（TAO-BHA-2.0 r3。第10章＝r1、第12章＝r2、第13章＝r3の表示変更、第14章＝r3の経営基盤のバランスとAI所見の再設計、第11章＝変更履歴）
 設問定義：`data/questions-v2.json`（唯一の定義。画面・サーバーはここから生成したデータを使う）
 
 > **現行 Ver.1.0 の公開環境（GitHub リポジトリ・Vercel プロジェクト・スプレッドシート・Apps Script）には一切手を加えません。**
@@ -22,8 +22,9 @@
 | `api/_lib/common.js` | 設定判定、リクエスト検証、レート制限（Upstash Redis）、ボット対策（Cloudflare Turnstile）、申込条件（暫定） |
 | `apps-script/Code.gs` | スプレッドシート記録（申込IDで重複防止）、通知・自動返信（送信状態を別管理） |
 | `scripts/build-data.js` | 設問データの生成・一致確認 |
-| `test/` | Node 標準テスト（87件） |
-| `test-browser/e2e.py` | ブラウザテスト（Playwright + Chrome、36件） |
+| `test/` | Node 標準テスト（105件）。`test/fixtures/r2-reference/` は r2 の採点結果との一致確認用、`test/fixtures/ai-cases.js` はAI所見確認用の架空企業10ケース |
+| `test-browser/e2e.py` | ブラウザテスト（Playwright + Chrome、50件） |
+| `scripts/ai-eval.js` | AI所見の確認用スクリプト（TAOのローカル環境で実行。後述 4-2） |
 | `samples/` | サンプルPDF（AI所見あり・全ギャップ／AI所見なし・スマホ幅） |
 | `docs/` | 仕様書（r1）・改修指示書・確認回答の原文 |
 | `CHANGES.md` / `OPEN_ISSUES.md` / `TEST_REPORT.md` | 変更一覧と旧新差分／未決定事項・確認したい点／テスト結果 |
@@ -67,6 +68,8 @@
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 本番で必須 | レート制限の共有ストア（3-5） |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | 本番で必須 | ボット対策（3-6） |
 | `RATE_LIMIT_SALT` | 推奨 | IPアドレスをハッシュ化するときの任意の文字列 |
+| `STRESS_DIAGNOSIS_URL` | 任意 | 関連する無料診断「経営者の隠れストレス診断」のURL（https:// で始まるもののみ）。未設定ならリンクを表示しない |
+| `AI_MATCHING_URL` | 任意 | 関連する無料診断「AIマッチング診断」のURL（同上） |
 | `PRIVACY_URL` | 公開前に必須 | 個人情報の取扱い説明ページ（https:// で始まるURLのみ表示）。未確定の間は空欄 |
 | `AI_RETENTION_NOTE` | 任意 | AI送信先の保持条件の補足文（TAO確認後に設定） |
 
@@ -117,18 +120,73 @@ Anthropic コンソールで、組織の月額利用上限（Spend limit）も�
 ## 4. テストの実行
 
 ```bash
-npm test                         # 設問データの一致確認 + Node 標準テスト（87件）
+npm test                         # 設問データの一致確認 + Node 標準テスト（105件）
 pip install playwright           # 初回のみ（Chrome がなければ: playwright install chromium）
-python test-browser/e2e.py       # ブラウザテスト（36件）、samples/ にPDFを出力
+python test-browser/e2e.py       # ブラウザテスト（50件）、samples/ にPDFを出力
 ```
 結果は `TEST_REPORT.md` と `test-output/` を参照してください。
 
-### テスト環境での手動確認（TAO側）
+### 4-2. AI所見の確認用スクリプト（scripts/ai-eval.js）
+本番と同じプロンプト・入力データ・出力検証を使って、架空企業10ケース（`test/fixtures/ai-cases.js`）のAI所見を生成し、一覧にします。
+
+- **実行場所**：TAOのパソコン（ローカル環境）。Anthropic API を直接呼ぶため、デプロイ済みのテスト環境・本番環境のアクセス制限、Turnstile、レート制限は変更しません。
+- **APIキー**：環境変数で渡し、ファイルには書き出しません。テスト用の Workspace のキー（3-3a）を使ってください。キーをコマンド履歴に残したくない場合は、`read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY` のように入力します。
+- **最大呼び出し回数**：1ケース1回、最大10回。自動での再生成はしません。
+
+```bash
+node scripts/ai-eval.js --dry-run                    # APIを呼ばずに、10ケースの入力と診断結果だけを確認（料金なし）
+export ANTHROPIC_MODEL=claude-sonnet-5-5              # 本番で使う予定のモデルID
+export ANTHROPIC_API_KEY=（テスト用のキー）
+node scripts/ai-eval.js --price-in 2 --price-out 10  # 全10ケース。--price-in/--price-out は100万トークンあたりのドル（概算の表示用）
+node scripts/ai-eval.js --cases 2,5,6                 # 一部のケースだけ
+unset ANTHROPIC_API_KEY
+```
+
+- **出力**：`test-output/ai-eval-日時.md`（一覧と全文）と `.json`。入力条件、診断結果、期待する分析視点、生成されたAI所見、文字数、出力検証の結果、断定表現などの自動検出結果を確認できます。
+- **注意**：断定表現などの自動検出は補助的なものであり、文章の妥当性を保証するものではありません。必ず人が全文を読んで確認してください。
+- **出力検証**（本番と同じ）：3見出しがこの順にそろう／各見出しの下に本文がある／最初の見出しより前に文章がない／本文450字以内／内部記号を含まない／最後の項目が「？」または「〜か。」で終わる。最後の問いが経営者への具体的な問いかけとして妥当かどうかは、自動では保証できないため人が確認します。
+- **最初の確認の目安**：まず `--cases 2,5,6`（機能的が高く情緒的が低い／平均70点以上でも人材自律力に課題／社長依存が低く人材自律力も低い）の3回から始められます。
+- **想定される利用料の確認**：1ケースあたり入力は約5,000〜8,000トークン（プロンプトと入力データで日本語約6,400〜6,900文字。2026年12月4日のプロンプト調整で約1,000文字増えました）、出力は本文が短いため数百トークン程度ですが、考察（thinking）を行うモデルでは増えることがあり、上限は3,000トークンです。実際のトークン数はスクリプトの出力（`tokens`）に表示され、`--price-in`・`--price-out` に料金を指定すると概算額も表示します。料金の単価は Anthropic の料金ページ（3-4の表は2026年12月2日時点）で確認し、実際の請求額は Anthropic コンソールの［Usage］［Cost］で確認してください。
+
+### 4-3. テスト環境での手動確認（TAO側）
 0. 3-3a のアクセス制限がかかっていることを確認してから、APIキーを設定する。
 1. 架空の会社で最後まで回答（一人企業・社員ありの両方、PC・スマホ）。
-2. AI所見：同意 → 作成 → 4見出しで表示されること、回答を見直すと所見が消えること。
+2. AI所見：同意 → 作成 → 3見出し（現在の経営状態／経営の持続可能性について／経営者への問いかけ）と固定の注意書きで表示されること、回答を見直すと所見が消えること。
 3. PDF：AI所見あり／なしの両方で保存し、文字欠け・見出しの孤立・空白ページがないこと。
 4. 申込（`APPLY_ENABLED=true` にして）：テスト用シートに1行追加、通知・自動返信メールが届く、同じ画面で再送しても行が増えない。
+
+### 4-4. 既存の Vercel プロジェクト（r2）を r3 に更新する手順
+r2 を展開済みの GitHub リポジトリ（またはブランチ）を更新すると、Vercel が自動で再デプロイします。Ver.1.0 の公開環境には影響しません。
+
+**r2 → r3 で変更・追加・削除したファイル**（詳細は `CHANGES.md`）
+- 変更：`public/index.html`、`public/assessment-core.js`、`public/assessment-data.js`、`data/questions-v2.json`、`api/insight.js`、`api/apply.js`、`api/config.js`、`docs/design-v2.md`、`package.json`、`README.md`、`CHANGES.md`、`OPEN_ISSUES.md`、`TEST_REPORT.md`、`test/` の既存テスト6ファイル、`test-browser/e2e.py`、`samples/` の2ファイル
+- 追加：`scripts/ai-eval.js`、`test/regression-r2.test.js`、`test/ai-cases.test.js`、`test/fixtures/`（r2の採点モジュールの写しとAI確認用ケース）、`samples/sample-report-r3.pdf`、`samples/sample-report-r3-mobile-no-ai.pdf`
+- 削除：`samples/sample-report-future-strength.pdf`
+- 変更なし：`api/_lib/common.js`、`apps-script/Code.gs`（**GASの再デプロイは不要**）、`vercel.json`、`public/vendor/`、`scripts/build-data.js`
+
+**手順（GitHub の画面で行う場合）**
+1. r2 のリポジトリで、作業用のブランチ（例：`v2-r3`）を作る。
+2. ZIPを展開した `keiei-kenzendo-shindan-v2` フォルダの中身を、そのブランチにアップロードする（［Add file］→［Upload files］。フォルダ構成を保ったままドラッグする）。`samples/sample-report-future-strength.pdf` はリポジトリから削除する。
+3. Vercel がそのブランチのプレビューを作成するので、Deployment Protection がかかった状態で動作を確認する（下記の確認項目）。
+4. 問題がなければ、プルリクエストを作って r2 を展開しているブランチへマージする。
+
+**手順（git を使う場合）**
+```bash
+git checkout -b v2-r3
+# ZIPを展開した keiei-kenzendo-shindan-v2/ の中身でリポジトリの中身を置き換える
+git rm samples/sample-report-future-strength.pdf
+npm test                     # 105件の合格を確認
+git add -A && git commit -m "TAO-BHA-2.0 r3"
+git push origin v2-r3        # プレビューで確認後、r2のブランチへマージ
+```
+
+**環境変数**：既存の設定はそのまま使えます。関連する無料診断のリンクを出す場合だけ、`STRESS_DIAGNOSIS_URL`・`AI_MATCHING_URL` を追加して再デプロイしてください（未設定なら表示されません）。
+
+**展開後の確認項目**
+- 結果画面の冒頭が「健全度診断所見」になり、〇〇型の名称と強み候補が表示されないこと
+- 経営基盤のバランス、マトリクス、組織の自律性の確認が表示され、PDFにも含まれること
+- AI所見が3つの見出しで表示されること（AI所見の再作成は、Turnstile と回数制限が適用されます）
+- 保存済みの r2 の途中保存データは、同じキーのまま読み込まれます（回答の形式は同じです）
 
 ## 5. 公開前チェックリスト（すべて未決定。TAO が確定するまで本番公開しない）
 
@@ -140,7 +198,9 @@ python test-browser/e2e.py       # ブラウザテスト（36件）、samples/ �
 - [ ] 本番の公開URL（Turnstile のドメイン登録にも必要）
 - [ ] Anthropic のデータ保持条件の確認 → 必要なら `AI_RETENTION_NOTE`
 - [ ] 本番環境で Upstash・Turnstile を設定し、AI・申込が有効になることを確認
-- [ ] 表示文言（強み候補・未来の強み候補・確認ポイントの仮説と問い・次の行動）の最終確認（`OPEN_ISSUES.md` C）
+- [ ] 表示文言（確認ポイントの仮説と問い、次の行動、組織の自律性の9通りの所見、関連診断の説明）の最終確認（`OPEN_ISSUES.md` C）
+- [ ] AI所見の確認用スクリプトで10ケースを生成し、内容を人が確認（README 4-2）
+- [ ] 関連する無料診断のURLの確定（`STRESS_DIAGNOSIS_URL`・`AI_MATCHING_URL`）
 - [ ] 実際の試行で所要時間（目安10分）と閾値を検証し、版管理する
 
 ## 6. ロールバック
@@ -154,6 +214,6 @@ python test-browser/e2e.py       # ブラウザテスト（36件）、samples/ �
 ## 7. データの取り扱い（実装内容）
 
 - 無料診断は匿名で完結し、標準では回答をどこにも保存しません。途中保存は本人が選んだ場合だけ、この端末に版・保存日時とともに7日間保存し、会社名は保存しません。
-- AI所見：同意後のみ。送るのは回答コード・業種・規模・計算済み結果だけで、会社名・連絡先・自由記述は送りません。サーバーで計算し直し、AIは採点しません。
+- AI所見：同意後のみ。送るのは業種・規模・計算済み結果・設問と回答の選択肢の文言だけで、会社名・連絡先・自由記述は送りません（r3からは設問番号・回答コードも送りません）。サーバーで計算し直し、AIは採点しません。
 - 申込：連絡先と診断データの提供に同意した場合だけ送信。条件の版と同意日時をサーバーで記録します。
 - サーバーのログには、回答・メールアドレス・鍵を残しません（状態コードと種類のみ）。IPアドレスはハッシュ化してレート制限にだけ使います。
